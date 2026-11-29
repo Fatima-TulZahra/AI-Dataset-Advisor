@@ -1,0 +1,163 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.services import storage_service
+
+def test_successful_dataset_profiling(tmp_path, monkeypatch):
+
+    # Use temporary storage for testing
+    monkeypatch.setattr(
+        storage_service, "STORAGE_DIR", tmp_path
+    )
+
+    # Create a CSV dataset with 10 rows
+    csv_data = """Name,Age
+Ali,20
+Sara,21
+Ahmed,22
+Fatima,23
+Usman,24
+Ayesha,25
+Bilal,26
+Zara,27
+Hamza,28
+Noor,29
+"""
+
+    with TestClient(app) as client:
+
+        # Create user session
+        client.get("/api/session")
+
+        # Upload CSV
+        upload_response = client.post(
+            "/api/datasets/upload",
+            files={
+                "file": (
+                    "students.csv",
+                    csv_data.encode(),
+                    "text/csv"
+                )
+            }
+        )
+
+        assert upload_response.status_code == 200
+
+        dataset_id = upload_response.json()["dataset_id"]
+
+        # Request dataset profiling
+        response = client.get(
+            f"/api/datasets/{dataset_id}/profile"
+        )
+
+        assert response.status_code == 200
+
+        result = response.json()
+
+        assert result["rows"] == 10
+        assert result["columns"] == 2
+        assert result["duplicate_rows"] == 0
+
+        assert result["numeric_statistics"]["Age"]["mean"] == 24.5
+
+def test_profile_nonexistent_dataset(tmp_path, monkeypatch):
+
+    monkeypatch.setattr(
+        storage_service, "STORAGE_DIR", tmp_path
+    )
+
+    with TestClient(app) as client:
+
+        client.get("/api/session")
+
+        response = client.get(
+            "/api/datasets/nonexistent123/profile"
+        )
+
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Dataset not found"
+
+def test_profile_missing_original_file(tmp_path, monkeypatch):
+
+    monkeypatch.setattr(
+        storage_service, "STORAGE_DIR", tmp_path
+    )
+
+    with TestClient(app) as client:
+
+        # Create session
+        client.get("/api/session")
+
+        # Create a dataset folder without original.csv
+        dataset_id = "123e4567-e89b-12d3-a456-426614174000"
+
+        dataset_path = (
+            storage_service.get_session_path(
+                client.cookies.get("session_id")
+            ) / dataset_id
+        )
+
+        dataset_path.mkdir(parents=True)
+
+        # Request profiling
+        response = client.get(
+            f"/api/datasets/{dataset_id}/profile"
+        )
+
+        assert response.status_code == 404
+
+        assert response.json()["detail"] == (
+            "Original dataset not found. Please select an Excel sheet first."
+        )
+
+def test_user_cannot_access_another_users_dataset(tmp_path, monkeypatch):
+
+    monkeypatch.setattr(
+        storage_service, "STORAGE_DIR", tmp_path
+    )
+
+    csv_data = """Name,Age
+    Ali,20
+    Sara,21
+    Ahmed,22
+    Fatima,23
+    Usman,24
+    Ayesha,25
+    Bilal,26
+    Zara,27
+    Hamza,28
+    Noor,29
+    """
+
+    # User A creates a session and uploads a dataset
+    with TestClient(app) as user_a:
+
+        user_a.get("/api/session")
+
+        upload_response = user_a.post(
+            "/api/datasets/upload",
+            files={
+                "file": (
+                    "students.csv",
+                    csv_data.encode(),
+                    "text/csv"
+                )
+            }
+        )
+
+        assert upload_response.status_code == 200
+
+        dataset_id = upload_response.json()["dataset_id"]
+
+        # User B creates a separate session
+        with TestClient(app) as user_b:
+
+            user_b.get("/api/session")
+
+            # User B tries to access User A's dataset
+            response = user_b.get(
+                f"/api/datasets/{dataset_id}/profile"
+            )
+
+            assert response.status_code == 404
+            assert response.json()["detail"] == "Dataset not found"
