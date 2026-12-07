@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import session,datasets,profiling
+from app.routers import session,datasets,profiling,cleaning
 from app.config import FRONTEND_ORIGIN
 
 app = FastAPI(title="AI Dataset Advisor")
@@ -17,6 +17,7 @@ app.add_middleware(
 app.include_router(session.router, prefix="/api")
 app.include_router(datasets.router, prefix="/api")
 app.include_router(profiling.router, prefix="/api")
+app.include_router(cleaning.router, prefix="/api")
 
 @app.get("/api/health")
 def health():
