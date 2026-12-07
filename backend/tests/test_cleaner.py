@@ -14,7 +14,8 @@ from app.services.cleaner import (
     impute_missing_values,
     detect_wrong_data_types,
     convert_data_types,
-    execute_cleaning_plan
+    execute_cleaning_plan,
+    build_auto_cleaning_plan
 )
 
 def test_detect_duplicate_rows():
@@ -872,3 +873,137 @@ def test_pipeline_does_not_modify_original():
     execute_cleaning_plan(dataframe, plan)
 
     pd.testing.assert_frame_equal(dataframe, original)
+
+# Test selected-column text normalization.
+
+def test_normalize_selected_columns():
+
+    dataframe = pd.DataFrame({
+        "Name": [" ALI ", "SARA "],
+        "City": [" LAHORE ", "KARACHI "]
+    })
+
+    cleaned = normalize_text(dataframe, ["Name"])
+
+    assert cleaned["Name"].tolist() == ["ali", "sara"]
+    assert cleaned["City"].tolist() == [" LAHORE ", "KARACHI "]
+
+
+# Test selected-column missing value imputation.
+
+def test_impute_selected_columns():
+
+    dataframe = pd.DataFrame({
+        "Age": [20, None, 30],
+        "Marks": [80, None, 90]
+    })
+
+    cleaned, report = impute_missing_values(
+        dataframe,
+        columns=["Age"]
+    )
+
+    assert cleaned["Age"].isna().sum() == 0
+    assert cleaned["Marks"].isna().sum() == 1
+    assert list(report.keys()) == ["Age"]
+
+
+# Test different imputation strategies.
+
+def test_impute_with_selected_strategies():
+
+    dataframe = pd.DataFrame({
+        "Age": [20, None, 30],
+        "City": ["Lahore", None, "Karachi"]
+    })
+
+    cleaned, report = impute_missing_values(
+        dataframe,
+        strategies={
+            "Age": "mean",
+            "City": "constant",
+            "City_value": "Unknown"
+        }
+    )
+
+    assert cleaned["Age"].iloc[1] == 25
+    assert cleaned["City"].iloc[1] == "Unknown"
+    assert report["Age"]["method"] == "mean"
+    assert report["City"]["method"] == "constant"
+
+
+# Test the generated automatic cleaning plan.
+
+def test_build_auto_cleaning_plan():
+
+    suggestions = [
+        {
+            "safe_for_auto": True,
+            "recommended_action": "drop_duplicates"
+        },
+        {
+            "safe_for_auto": True,
+            "recommended_action": "impute_median",
+            "column": "Age"
+        },
+        {
+            "safe_for_auto": True,
+            "recommended_action": "normalize_text",
+            "column": "City"
+        },
+        {
+            "safe_for_auto": False,
+            "recommended_action": "flag_outliers",
+            "column": "Marks"
+        }
+    ]
+
+    plan, needs_confirmation = build_auto_cleaning_plan(suggestions)
+
+    assert plan["drop_duplicates"] is True
+    assert plan["impute_columns"]["Age"] == "median"
+    assert "City" in plan["normalize_text_columns"]
+    assert len(needs_confirmation) == 1
+
+
+# Test automatic plan execution.
+
+def test_execute_auto_cleaning_plan():
+
+    dataframe = pd.DataFrame({
+        "Age": ["20", None, "30", "20"],
+        "City": [" Lahore ", "KARACHI", "Lahore", " Lahore "]
+    })
+
+    suggestions = [
+        {
+            "safe_for_auto": True,
+            "recommended_action": "convert_numeric",
+            "column": "Age"
+        },
+        {
+            "safe_for_auto": True,
+            "recommended_action": "normalize_text",
+            "column": "City"
+        },
+        {
+            "safe_for_auto": True,
+            "recommended_action": "drop_duplicates",
+            "column": None
+        },
+        {
+            "safe_for_auto": True,
+            "recommended_action": "impute_median",
+            "column": "Age"
+        }
+    ]
+
+    plan, needs_confirmation = build_auto_cleaning_plan(suggestions)
+
+    cleaned, report = execute_cleaning_plan(dataframe, plan)
+
+    assert needs_confirmation == []
+    assert len(cleaned) == 3
+    assert cleaned["Age"].isna().sum() == 0
+    assert cleaned["City"].tolist() == ["lahore", "karachi", "lahore"]
+    assert report["duplicates_removed"] == 1

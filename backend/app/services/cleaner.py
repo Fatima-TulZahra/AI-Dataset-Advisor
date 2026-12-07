@@ -288,19 +288,26 @@ def remove_duplicates(dataframe: pd.DataFrame) -> tuple:
 
     return cleaned_dataframe, removed_count
 
-def normalize_text(dataframe: pd.DataFrame) -> pd.DataFrame:
+# Normalize whitespace and capitalization in all or selected text columns.
+def normalize_text(dataframe: pd.DataFrame, columns=None) -> pd.DataFrame:
     cleaned_dataframe = dataframe.copy()
 
-    for column in cleaned_dataframe.columns:
+    if columns is None:
+        columns = cleaned_dataframe.columns
+
+    for column in columns:
+
+        if column not in cleaned_dataframe.columns:
+            continue
 
         if (
             pd.api.types.is_object_dtype(cleaned_dataframe[column])
             or pd.api.types.is_string_dtype(cleaned_dataframe[column])
             or isinstance(cleaned_dataframe[column].dtype, pd.CategoricalDtype)
         ):
-
             cleaned_dataframe[column] = (
                 cleaned_dataframe[column]
+                .astype("string")
                 .str.strip()
                 .str.lower()
             )
@@ -323,49 +330,113 @@ def drop_columns(
 
     return cleaned_dataframe, valid_columns
 
-def impute_missing_values(dataframe: pd.DataFrame) -> tuple:
+#Agar columns specify na hon to Yah behaviour rahega.
+# def impute_missing_values(dataframe: pd.DataFrame) -> tuple:
+#     cleaned_dataframe = dataframe.copy()
+#     report = {}
+
+#     for column in cleaned_dataframe.columns:
+
+#         missing_count = int(cleaned_dataframe[column].isna().sum())
+
+#         if missing_count == 0:
+#             continue
+
+#         # Numeric columns: use median
+#         if pd.api.types.is_numeric_dtype(cleaned_dataframe[column]):
+
+#             median_value = cleaned_dataframe[column].median()
+
+#             if pd.isna(median_value):
+#                 continue
+
+#             cleaned_dataframe[column] = (
+#                 cleaned_dataframe[column].fillna(median_value)
+#             )
+
+#             method = "median"
+
+#         # Categorical columns: use mode
+#         else:
+
+#             mode_values = cleaned_dataframe[column].mode()
+
+#             if mode_values.empty:
+#                 continue
+
+#             mode_value = mode_values.iloc[0]
+
+#             cleaned_dataframe[column] = (
+#                 cleaned_dataframe[column].fillna(mode_value)
+#             )
+
+#             method = "mode"
+
+#         report[column] = {
+#             "method": method,
+#             "filled_count": missing_count
+#         }
+
+#     return cleaned_dataframe, report
+
+# Fill missing values using the selected columns and imputation methods.
+def impute_missing_values(dataframe: pd.DataFrame, columns=None, strategies=None) -> tuple:
     cleaned_dataframe = dataframe.copy()
     report = {}
 
-    for column in cleaned_dataframe.columns:
+    if columns is None:
+        columns = cleaned_dataframe.columns
+
+    if strategies is None:
+        strategies = {}
+
+    for column in columns:
+
+        if column not in cleaned_dataframe.columns:
+            continue
 
         missing_count = int(cleaned_dataframe[column].isna().sum())
 
         if missing_count == 0:
             continue
 
-        # Numeric columns: use median
-        if pd.api.types.is_numeric_dtype(cleaned_dataframe[column]):
+        selected_strategy = strategies.get(column)
 
-            median_value = cleaned_dataframe[column].median()
+        if selected_strategy is None:
+            if pd.api.types.is_numeric_dtype(cleaned_dataframe[column]):
+                selected_strategy = "median"
+            else:
+                selected_strategy = "mode"
 
-            if pd.isna(median_value):
-                continue
+        if selected_strategy == "median":
+            fill_value = cleaned_dataframe[column].median()
 
-            cleaned_dataframe[column] = (
-                cleaned_dataframe[column].fillna(median_value)
-            )
+        elif selected_strategy == "mean":
+            fill_value = cleaned_dataframe[column].mean()
 
-            method = "median"
-
-        # Categorical columns: use mode
-        else:
-
+        elif selected_strategy == "mode":
             mode_values = cleaned_dataframe[column].mode()
 
             if mode_values.empty:
                 continue
 
-            mode_value = mode_values.iloc[0]
+            fill_value = mode_values.iloc[0]
 
-            cleaned_dataframe[column] = (
-                cleaned_dataframe[column].fillna(mode_value)
-            )
+        elif selected_strategy == "constant":
+            fill_value = strategies.get(f"{column}_value")
 
-            method = "mode"
+        else:
+            continue
+
+        if pd.isna(fill_value):
+            continue
+
+        cleaned_dataframe[column] = (
+            cleaned_dataframe[column].fillna(fill_value)
+        )
 
         report[column] = {
-            "method": method,
+            "method": selected_strategy,
             "filled_count": missing_count
         }
 
@@ -478,11 +549,9 @@ def convert_data_types(
 
     return cleaned_dataframe, report
 
-def execute_cleaning_plan(
-    dataframe: pd.DataFrame,
-    plan: dict
-) -> tuple:
+# Execute selected cleaning operations in a fixed sequence.
 
+def execute_cleaning_plan(dataframe: pd.DataFrame, plan: dict) -> tuple:
     cleaned = dataframe.copy()
     report = {}
 
@@ -495,8 +564,15 @@ def execute_cleaning_plan(
         )
         report["conversions"] = conversion_report
 
-    # 2. Normalize text
-    if plan.get("normalize_text", False):
+    # 2. Normalize selected text columns
+    if "normalize_text_columns" in plan:
+        text_columns = plan["normalize_text_columns"]
+
+        if text_columns:
+            cleaned = normalize_text(cleaned, text_columns)
+            report["text_normalization"] = text_columns
+
+    elif plan.get("normalize_text", False):
         cleaned = normalize_text(cleaned)
         report["text_normalization"] = "applied"
 
@@ -514,15 +590,28 @@ def execute_cleaning_plan(
         )
         report["columns_dropped"] = dropped_columns
 
-    # 5. Handle missing values
-    if plan.get("impute_missing", False):
+    # 5. Impute selected columns
+    if "impute_columns" in plan:
+        impute_columns = plan["impute_columns"]
+
+        if impute_columns:
+            cleaned, imputation_report = impute_missing_values(
+                cleaned,
+                columns=list(impute_columns.keys()),
+                strategies=impute_columns
+            )
+            report["imputation"] = imputation_report
+
+    elif plan.get("impute_missing", False):
         cleaned, imputation_report = impute_missing_values(cleaned)
         report["imputation"] = imputation_report
 
-    # 6. Outliers are kept by default
+    # 6. Keep outliers by default
     report["outliers"] = "kept"
 
     return cleaned, report
+
+# Build a cleaning plan from suggestions that are safe to apply automatically.
 
 def build_auto_cleaning_plan(suggestions: list) -> tuple:
     plan = {
@@ -537,7 +626,6 @@ def build_auto_cleaning_plan(suggestions: list) -> tuple:
 
     for suggestion in suggestions:
 
-        # Unsafe actions require user confirmation
         if not suggestion["safe_for_auto"]:
             needs_confirmation.append(suggestion)
             continue
@@ -548,22 +636,22 @@ def build_auto_cleaning_plan(suggestions: list) -> tuple:
         if action == "drop_duplicates":
             plan["drop_duplicates"] = True
 
-        elif action == "normalize_text":
+        elif action == "normalize_text" and column is not None:
             plan["normalize_text_columns"].append(column)
 
-        elif action == "drop_column":
+        elif action == "drop_column" and column is not None:
             plan["drop_columns"].append(column)
 
-        elif action == "impute_median":
+        elif action == "impute_median" and column is not None:
             plan["impute_columns"][column] = "median"
 
-        elif action == "impute_mode":
+        elif action == "impute_mode" and column is not None:
             plan["impute_columns"][column] = "mode"
 
-        elif action == "convert_numeric":
+        elif action == "convert_numeric" and column is not None:
             plan["conversions"][column] = "numeric"
 
-        elif action == "convert_datetime":
+        elif action == "convert_datetime" and column is not None:
             plan["conversions"][column] = "datetime"
 
     return plan, needs_confirmation
