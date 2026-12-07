@@ -19,26 +19,26 @@ def detect_duplicates(dataframe: pd.DataFrame) -> dict:
         "count": duplicate_count
     }
 
+# Finalized missing-value detection, imputation, and automatic cleaning plan execution.
+
 def detect_missing_values(dataframe: pd.DataFrame) -> list:
     suggestions = []
 
-    for column in dataframe.columns:
+    if dataframe.empty:
+        return suggestions
 
+    for column in dataframe.columns:
         missing_count = int(dataframe[column].isna().sum())
 
         if missing_count == 0:
             continue
 
-        missing_percentage = (
-            missing_count / len(dataframe)
-        ) * 100
+        missing_percentage = (missing_count / len(dataframe)) * 100
 
         if missing_percentage > 60:
             action = "drop_column"
-
         elif pd.api.types.is_numeric_dtype(dataframe[column]):
             action = "impute_median"
-
         else:
             action = "impute_mode"
 
@@ -380,7 +380,12 @@ def drop_columns(
 #     return cleaned_dataframe, report
 
 # Fill missing values using the selected columns and imputation methods.
-def impute_missing_values(dataframe: pd.DataFrame, columns=None, strategies=None) -> tuple:
+def impute_missing_values(
+    dataframe: pd.DataFrame,
+    columns=None,
+    strategies=None
+) -> tuple:
+
     cleaned_dataframe = dataframe.copy()
     report = {}
 
@@ -423,10 +428,17 @@ def impute_missing_values(dataframe: pd.DataFrame, columns=None, strategies=None
             fill_value = mode_values.iloc[0]
 
         elif selected_strategy == "constant":
-            fill_value = strategies.get(f"{column}_value")
+            if f"{column}_value" not in strategies:
+                raise ValueError(
+                    f"Constant value is required for column '{column}'."
+                )
+
+            fill_value = strategies[f"{column}_value"]
 
         else:
-            continue
+            raise ValueError(
+                f"Unsupported imputation strategy: {selected_strategy}"
+            )
 
         if pd.isna(fill_value):
             continue
@@ -551,12 +563,22 @@ def convert_data_types(
 
 # Execute selected cleaning operations in a fixed sequence.
 
-def execute_cleaning_plan(dataframe: pd.DataFrame, plan: dict) -> tuple:
+def execute_cleaning_plan(
+    dataframe: pd.DataFrame,
+    plan: dict
+) -> tuple:
+
+    if not isinstance(plan, dict):
+        raise ValueError("Cleaning plan must be a dictionary.")
+
     cleaned = dataframe.copy()
     report = {}
 
-    # 1. Fix data types
+    # 1. Convert data types.
     conversions = plan.get("conversions", {})
+
+    if not isinstance(conversions, dict):
+        raise ValueError("Conversions must be a dictionary.")
 
     if conversions:
         cleaned, conversion_report = convert_data_types(
@@ -564,9 +586,14 @@ def execute_cleaning_plan(dataframe: pd.DataFrame, plan: dict) -> tuple:
         )
         report["conversions"] = conversion_report
 
-    # 2. Normalize selected text columns
+    # 2. Normalize selected text columns.
     if "normalize_text_columns" in plan:
         text_columns = plan["normalize_text_columns"]
+
+        if not isinstance(text_columns, list):
+            raise ValueError(
+                "normalize_text_columns must be a list."
+            )
 
         if text_columns:
             cleaned = normalize_text(cleaned, text_columns)
@@ -576,13 +603,16 @@ def execute_cleaning_plan(dataframe: pd.DataFrame, plan: dict) -> tuple:
         cleaned = normalize_text(cleaned)
         report["text_normalization"] = "applied"
 
-    # 3. Remove duplicates
+    # 3. Remove duplicates.
     if plan.get("drop_duplicates", False):
         cleaned, removed_count = remove_duplicates(cleaned)
         report["duplicates_removed"] = removed_count
 
-    # 4. Drop selected columns
+    # 4. Drop selected columns.
     columns_to_drop = plan.get("drop_columns", [])
+
+    if not isinstance(columns_to_drop, list):
+        raise ValueError("drop_columns must be a list.")
 
     if columns_to_drop:
         cleaned, dropped_columns = drop_columns(
@@ -590,30 +620,46 @@ def execute_cleaning_plan(dataframe: pd.DataFrame, plan: dict) -> tuple:
         )
         report["columns_dropped"] = dropped_columns
 
-    # 5. Impute selected columns
-    if "impute_columns" in plan:
-        impute_columns = plan["impute_columns"]
+    # 5. Impute selected columns.
+    impute_columns = plan.get("impute_columns", {})
 
-        if impute_columns:
-            cleaned, imputation_report = impute_missing_values(
-                cleaned,
-                columns=list(impute_columns.keys()),
-                strategies=impute_columns
-            )
-            report["imputation"] = imputation_report
+    if not isinstance(impute_columns, dict):
+        raise ValueError("impute_columns must be a dictionary.")
+
+    if impute_columns:
+        cleaned, imputation_report = impute_missing_values(
+            cleaned,
+            columns=[
+                column for column in impute_columns
+                if column in cleaned.columns
+                and not column.endswith("_value")
+            ],
+            strategies=impute_columns
+        )
+
+        report["imputation"] = imputation_report
 
     elif plan.get("impute_missing", False):
         cleaned, imputation_report = impute_missing_values(cleaned)
         report["imputation"] = imputation_report
 
-    # 6. Keep outliers by default
+    # Outliers are never automatically modified.
     report["outliers"] = "kept"
 
     return cleaned, report
 
+
 # Build a cleaning plan from suggestions that are safe to apply automatically.
 
 def build_auto_cleaning_plan(suggestions: list) -> tuple:
+    """
+    Build a cleaning plan using only suggestions marked safe_for_auto.
+    Unsafe or unsupported suggestions require manual confirmation.
+    """
+
+    if not isinstance(suggestions, list):
+        raise ValueError("Suggestions must be a list.")
+
     plan = {
         "conversions": {},
         "normalize_text_columns": [],
@@ -624,34 +670,58 @@ def build_auto_cleaning_plan(suggestions: list) -> tuple:
 
     needs_confirmation = []
 
+    supported_actions = {
+        "drop_duplicates",
+        "normalize_text",
+        "drop_column",
+        "impute_median",
+        "impute_mode",
+        "convert_numeric",
+        "convert_datetime"
+    }
+
     for suggestion in suggestions:
 
-        if not suggestion["safe_for_auto"]:
+        if not isinstance(suggestion, dict):
             needs_confirmation.append(suggestion)
             continue
 
-        action = suggestion["recommended_action"]
+        if suggestion.get("safe_for_auto") is not True:
+            needs_confirmation.append(suggestion)
+            continue
+
+        action = suggestion.get("recommended_action")
         column = suggestion.get("column")
+
+        if action not in supported_actions:
+            needs_confirmation.append(suggestion)
+            continue
+
+        if action != "drop_duplicates" and column is None:
+            needs_confirmation.append(suggestion)
+            continue
 
         if action == "drop_duplicates":
             plan["drop_duplicates"] = True
 
-        elif action == "normalize_text" and column is not None:
-            plan["normalize_text_columns"].append(column)
+        elif action == "normalize_text":
+            if column not in plan["normalize_text_columns"]:
+                plan["normalize_text_columns"].append(column)
 
-        elif action == "drop_column" and column is not None:
-            plan["drop_columns"].append(column)
+        elif action == "drop_column":
+            if column not in plan["drop_columns"]:
+                plan["drop_columns"].append(column)
 
-        elif action == "impute_median" and column is not None:
+        elif action == "impute_median":
             plan["impute_columns"][column] = "median"
 
-        elif action == "impute_mode" and column is not None:
+        elif action == "impute_mode":
             plan["impute_columns"][column] = "mode"
 
-        elif action == "convert_numeric" and column is not None:
+        elif action == "convert_numeric":
             plan["conversions"][column] = "numeric"
 
-        elif action == "convert_datetime" and column is not None:
+        elif action == "convert_datetime":
             plan["conversions"][column] = "datetime"
 
     return plan, needs_confirmation

@@ -1007,3 +1007,196 @@ def test_execute_auto_cleaning_plan():
     assert cleaned["Age"].isna().sum() == 0
     assert cleaned["City"].tolist() == ["lahore", "karachi", "lahore"]
     assert report["duplicates_removed"] == 1
+
+# Final tests for automatic cleaning plan compatibility and edge cases.
+
+
+def test_auto_cleaning_plan_compatibility():
+
+    dataframe = pd.DataFrame({
+        "Age": ["20", None, "30", "20"],
+        "City": [" Lahore ", "KARACHI", "Lahore", " Lahore "]
+    })
+
+    suggestions = generate_cleaning_suggestions(dataframe)
+
+    plan, needs_confirmation = build_auto_cleaning_plan(suggestions)
+
+    cleaned, report = execute_cleaning_plan(dataframe, plan)
+
+    assert isinstance(plan, dict)
+    assert len(cleaned) == 3
+    assert cleaned["Age"].isna().sum() == 0
+    assert cleaned["City"].tolist() == [
+        "lahore", "karachi", "lahore"
+    ]
+
+    assert needs_confirmation == []
+
+    assert report["duplicates_removed"] == 1
+    assert report["outliers"] == "kept"
+
+
+def test_auto_plan_keeps_unsafe_suggestions_for_confirmation():
+
+    suggestions = [
+        {
+            "safe_for_auto": False,
+            "recommended_action": "flag_outliers",
+            "column": "Marks"
+        }
+    ]
+
+    plan, needs_confirmation = build_auto_cleaning_plan(suggestions)
+
+    assert plan["drop_duplicates"] is False
+    assert len(needs_confirmation) == 1
+
+
+def test_auto_plan_handles_unsupported_actions():
+
+    suggestions = [
+        {
+            "safe_for_auto": True,
+            "recommended_action": "winsorize",
+            "column": "Marks"
+        }
+    ]
+
+    plan, needs_confirmation = build_auto_cleaning_plan(suggestions)
+
+    assert len(needs_confirmation) == 1
+    assert plan["drop_duplicates"] is False
+
+
+def test_auto_plan_with_no_suggestions():
+
+    plan, needs_confirmation = build_auto_cleaning_plan([])
+
+    assert plan["conversions"] == {}
+    assert plan["normalize_text_columns"] == []
+    assert plan["drop_duplicates"] is False
+    assert plan["drop_columns"] == []
+    assert plan["impute_columns"] == {}
+    assert needs_confirmation == []
+
+
+def test_empty_dataframe_missing_detection():
+
+    dataframe = pd.DataFrame({
+        "Age": pd.Series(dtype="float64")
+    })
+
+    assert detect_missing_values(dataframe) == []
+
+
+def test_all_missing_column_is_not_imputed():
+
+    dataframe = pd.DataFrame({
+        "Age": [None, None, None]
+    })
+
+    cleaned, report = impute_missing_values(dataframe)
+
+    assert cleaned["Age"].isna().all()
+    assert report == {}
+
+
+def test_unsupported_imputation_strategy():
+
+    dataframe = pd.DataFrame({
+        "Age": [20, None, 30]
+    })
+
+    try:
+        impute_missing_values(
+            dataframe,
+            strategies={"Age": "unsupported"}
+        )
+        assert False, "Expected ValueError"
+
+    except ValueError as error:
+        assert "Unsupported imputation strategy" in str(error)
+
+
+def test_constant_imputation_without_value():
+
+    dataframe = pd.DataFrame({
+        "City": ["Lahore", None, "Karachi"]
+    })
+
+    try:
+        impute_missing_values(
+            dataframe,
+            strategies={"City": "constant"}
+        )
+        assert False, "Expected ValueError"
+
+    except ValueError as error:
+        assert "Constant value is required" in str(error)
+
+
+def test_invalid_cleaning_plan_type():
+
+    dataframe = pd.DataFrame({
+        "Age": [20, 25, 30]
+    })
+
+    try:
+        execute_cleaning_plan(dataframe, [])
+        assert False, "Expected ValueError"
+
+    except ValueError as error:
+        assert "dictionary" in str(error)
+
+
+def test_invalid_drop_columns_plan():
+
+    dataframe = pd.DataFrame({
+        "Age": [20, 25, 30]
+    })
+
+    try:
+        execute_cleaning_plan(
+            dataframe,
+            {"drop_columns": "Age"}
+        )
+        assert False, "Expected ValueError"
+
+    except ValueError as error:
+        assert "list" in str(error)
+
+
+def test_auto_plan_does_not_modify_original_dataframe():
+
+    dataframe = pd.DataFrame({
+        "Age": ["20", None, "30", "20"],
+        "City": [" Lahore ", "KARACHI", "Lahore", " Lahore "]
+    })
+
+    original = dataframe.copy()
+
+    suggestions = generate_cleaning_suggestions(dataframe)
+
+    plan, needs_confirmation = build_auto_cleaning_plan(suggestions)
+
+    execute_cleaning_plan(dataframe, plan)
+
+    pd.testing.assert_frame_equal(dataframe, original)
+
+
+def test_auto_plan_does_not_execute_unsafe_operations():
+
+    dataframe = pd.DataFrame({
+        "Marks": [10, 12, 13, 14, 15, 16, 100]
+    })
+
+    suggestions = generate_cleaning_suggestions(dataframe)
+
+    plan, needs_confirmation = build_auto_cleaning_plan(suggestions)
+
+    cleaned, report = execute_cleaning_plan(dataframe, plan)
+
+    assert len(needs_confirmation) > 0
+    assert cleaned["Marks"].tolist() == dataframe["Marks"].tolist()
+    assert report["outliers"] == "kept"
