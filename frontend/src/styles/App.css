@@ -1,0 +1,92 @@
+/*Is file mein navbar aur progress bar ki styling paste karo:*/
+body {
+    margin: 0;
+    background: #070e1d;
+    font-family: Arial, sans-serif;
+}
+
+.navbar {
+    height: 65px;
+    padding: 0 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #080e1b;
+    border-bottom: 1px solid #1b293d;
+    color: white;
+}
+
+.brand {
+    font-size: 19px;
+    font-weight: bold;
+    color: #e5edf8;
+}
+
+.navbar nav {
+    display: flex;
+    gap: 35px;
+}
+
+.navbar nav a {
+    text-decoration: none;
+    color: #9ba8ba;
+    padding: 20px 0;
+}
+
+.navbar nav a.active {
+    color: #22d3ee;
+    border-bottom: 2px solid #22d3ee;
+}
+
+.account {
+    color: #aebbd0;
+    background: #111d34;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 13px;
+}
+
+.progress-bar {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 25px 15px;
+    background: #091323;
+    border-bottom: 1px solid #1b293d;
+}
+
+.progress-step {
+    color: #69778d;
+    text-align: center;
+    font-size: 10px;
+    line-height: 1.7;
+    max-width: 140px;
+}
+
+.progress-step.active {
+    color: #22d3ee;
+    font-weight: bold;
+}
+
+@media (max-width: 700px) {
+    .navbar {
+        height: auto;
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 15px;
+    }
+
+    .navbar nav {
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .progress-bar {
+        overflow-x: auto;
+        gap: 25px;
+    }
+
+    .progress-step {
+        min-width: 100px;
+    }
+}
