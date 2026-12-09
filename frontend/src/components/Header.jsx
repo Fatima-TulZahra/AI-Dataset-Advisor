@@ -1,5 +1,5 @@
 import { useLocation, NavLink } from "react-router-dom";
-import "../Styles/Header.css";
+import "../styles/Header.css";
 
 export default function Header() {
     const location = useLocation();
