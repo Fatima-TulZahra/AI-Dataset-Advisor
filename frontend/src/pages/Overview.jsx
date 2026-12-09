@@ -1,55 +1,50 @@
+
 import { useEffect, useState } from "react";
-import api from "../services/api";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { request } from "../api/client";
 import "../styles/Overview.css";
 
-export default function Overview({ datasetId, filename }) {
+export default function Overview() {
+    const { id: datasetId } = useParams();
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    const filename = location.state?.filename || "Uploaded Dataset";
 
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
     useEffect(() => {
-
         const loadProfile = async () => {
-
             try {
-
-                const response = await api.get(
+                const response = await request(
                     `/datasets/${datasetId}/profile`
                 );
-
-                setProfile(response.data);
-
-            } catch (error) {
-
-                console.log("Profiling Error:", error.response?.data);
-
-                setError(
-                    error.response?.data?.detail ||
-                    "Unable to load dataset profile."
-                );
-
+                setProfile(response);
+            } catch (err) {
+                setError(err.message || "Unable to load dataset profile.");
             } finally {
                 setLoading(false);
             }
-
         };
 
         loadProfile();
-
     }, [datasetId]);
 
     if (loading) {
-        return <div className="overview-loading">Analyzing your dataset...</div>;
+        return (
+            <div className="overview-loading">
+                Analyzing your dataset...
+            </div>
+        );
     }
 
     if (error) {
         return <div className="overview-error">{error}</div>;
     }
 
-    if (!profile) {
-        return null;
-    }
+    if (!profile) return null;
 
     const columns = profile.column_info || {};
 
@@ -63,12 +58,10 @@ export default function Overview({ datasetId, filename }) {
     const missingValues = profile.missing_values || {};
 
     const getMissing = (name) => {
-
         if (Array.isArray(missingValues)) {
             const item = missingValues.find(
                 value => value.column === name || value.name === name
             );
-
             return item?.missing_count || 0;
         }
 
@@ -76,7 +69,6 @@ export default function Overview({ datasetId, filename }) {
     };
 
     const getDataType = (info) => {
-
         if (typeof info === "string") return info;
 
         return (
@@ -88,7 +80,6 @@ export default function Overview({ datasetId, filename }) {
     };
 
     const getMissingPercentage = (name, info) => {
-
         if (info?.missing_percentage !== undefined) {
             return Number(info.missing_percentage).toFixed(1);
         }
@@ -102,17 +93,15 @@ export default function Overview({ datasetId, filename }) {
 
     const totalMissing = profile.total_missing || 0;
 
-    const missingPercentage = profile.overall_missing_percentage ??
+    const missingPercentage =
+        profile.overall_missing_percentage ??
         profile.missing_percentage ?? 0;
 
     const duplicateRows = profile.duplicate_rows || 0;
 
     return (
-
         <div className="overview-page">
-
             <div className="overview-heading">
-
                 <span>ANALYSIS WORKFLOW</span>
 
                 <div className="overview-steps">
@@ -123,11 +112,9 @@ export default function Overview({ datasetId, filename }) {
                     <span>5 Algorithm Recommendations</span>
                     <span>6 Download Dataset</span>
                 </div>
-
             </div>
 
             <div className="dataset-title">
-
                 <div className="dataset-icon">▤</div>
 
                 <div>
@@ -135,11 +122,9 @@ export default function Overview({ datasetId, filename }) {
                     <span>Uploaded</span>
                     <p>Understand your data before you clean it.</p>
                 </div>
-
             </div>
 
             <div className="stats-grid">
-
                 <div className="stat-card">
                     <span>DATASET SIZE</span>
                     <h2>{profile.rows} rows</h2>
@@ -163,26 +148,23 @@ export default function Overview({ datasetId, filename }) {
                     <h2>{Number(missingPercentage).toFixed(1)}%</h2>
                     <p>Cells missing ({totalMissing})</p>
                 </div>
-
             </div>
 
             <div className="overview-content">
-
                 <div className="columns-panel">
-
                     <div className="panel-heading">
                         <div>
                             <h2>▥ Columns</h2>
-                            <p>A quick look at your dataset's structure and quality.</p>
+                            <p>
+                                A quick look at your dataset's structure and quality.
+                            </p>
                         </div>
 
                         <span>{columnEntries.length} columns</span>
                     </div>
 
                     <div className="table-wrapper">
-
                         <table>
-
                             <thead>
                                 <tr>
                                     <th>COLUMN NAME</th>
@@ -193,55 +175,40 @@ export default function Overview({ datasetId, filename }) {
                             </thead>
 
                             <tbody>
-
                                 {columnEntries.map(([name, info]) => {
+                                    const percentage =
+                                        getMissingPercentage(name, info);
 
-                                    const percentage = getMissingPercentage(name, info);
-
-                                    let profileLabel = "Clean";
-
-                                    if (Number(percentage) > 0) {
-                                        profileLabel = "Missing";
-                                    }
+                                    const profileLabel =
+                                        Number(percentage) > 0
+                                            ? "Missing"
+                                            : "Clean";
 
                                     return (
-
                                         <tr key={name}>
-
                                             <td>{name}</td>
-
                                             <td>{getDataType(info)}</td>
-
+                                            <td>{percentage}%</td>
                                             <td>
-                                                {percentage}%
-                                            </td>
-
-                                            <td>
-                                                <span className={
-                                                    profileLabel === "Missing"
-                                                        ? "missing-label"
-                                                        : "clean-label"
-                                                }>
+                                                <span
+                                                    className={
+                                                        profileLabel === "Missing"
+                                                            ? "missing-label"
+                                                            : "clean-label"
+                                                    }
+                                                >
                                                     {profileLabel}
                                                 </span>
                                             </td>
-
                                         </tr>
-
                                     );
-
                                 })}
-
                             </tbody>
-
                         </table>
-
                     </div>
-
                 </div>
 
                 <div className="next-panel">
-
                     <div className="next-icon">✦</div>
 
                     <h2>What happens next</h2>
@@ -256,24 +223,29 @@ export default function Overview({ datasetId, filename }) {
                         <li>✓ Review outliers and data types</li>
                     </ul>
 
-                    <button className="auto-clean-button">
+                    <button
+                        className="auto-clean-button"
+                        onClick={() =>
+                            navigate(`/app/d/${datasetId}/cleaning/auto`)
+                        }
+                    >
                         Auto Clean
                     </button>
 
-                    <button className="guided-button">
+                    <button
+                        className="guided-button"
+                        onClick={() =>
+                            navigate(`/app/d/${datasetId}/cleaning/guided`)
+                        }
+                    >
                         Guided: review step by step
                     </button>
 
                     <small>
                         ◉ Your original file is never modified.
                     </small>
-
                 </div>
-
             </div>
-
         </div>
-
     );
-
 }
