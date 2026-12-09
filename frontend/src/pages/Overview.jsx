@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { request } from "../api/client";
@@ -222,15 +221,6 @@ export default function Overview() {
                         <li>✓ Fill missing values intelligently</li>
                         <li>✓ Review outliers and data types</li>
                     </ul>
-
-                    <button
-                        className="auto-clean-button"
-                        onClick={() =>
-                            navigate(`/app/d/${datasetId}/cleaning/auto`)
-                        }
-                    >
-                        Auto Clean
-                    </button>
 
                     <button
                         className="guided-button"
