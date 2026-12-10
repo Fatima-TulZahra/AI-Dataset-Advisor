@@ -13,8 +13,9 @@ from app.services.cleaner import (
     build_auto_cleaning_plan,
     execute_cleaning_with_snapshots,
     execute_review_actions,
-    execute_cleaning_plan
+    execute_cleaning_plan,
 )
+
 
 router = APIRouter()
 
@@ -24,7 +25,7 @@ class ReviewActionsRequest(BaseModel):
 
 
 # =========================================================
-# COMMON HELPER FUNCTIONS FOR GUIDED CLEANING
+# COMMON HELPER FUNCTIONS
 # =========================================================
 
 def read_original_dataset(dataset_path):
@@ -44,7 +45,7 @@ def read_original_dataset(dataset_path):
         pd.errors.EmptyDataError,
         pd.errors.ParserError,
         UnicodeDecodeError,
-        OSError
+        OSError,
     ):
         raise HTTPException(
             status_code=400,
@@ -52,16 +53,26 @@ def read_original_dataset(dataset_path):
         )
 
 
+# =========================================================
+# GUIDED CLEANING HELPERS
+# =========================================================
+
 def suggestion_key(item):
 
     return (
         item.get("type"),
         item.get("column"),
-        item.get("recommended_action")
+        item.get("recommended_action"),
     )
 
 
 def verify_selected_suggestions(dataframe, selected_suggestions):
+
+    if not selected_suggestions:
+        raise HTTPException(
+            status_code=400,
+            detail="Select at least one recommendation"
+        )
 
     current_suggestions = generate_cleaning_suggestions(
         dataframe
@@ -76,13 +87,24 @@ def verify_selected_suggestions(dataframe, selected_suggestions):
 
     for selected in selected_suggestions:
 
-        key = suggestion_key(selected)
+        if not isinstance(selected, dict):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid recommendation"
+            )
 
-        if key not in available_suggestions:
-            continue
+        actual_suggestion = available_suggestions.get(
+            suggestion_key(selected)
+        )
+
+        if actual_suggestion is None:
+            raise HTTPException(
+                status_code=400,
+                detail="A selected recommendation is no longer valid"
+            )
 
         verified_suggestions.append(
-            available_suggestions[key]
+            actual_suggestion
         )
 
     return verified_suggestions
@@ -90,75 +112,200 @@ def verify_selected_suggestions(dataframe, selected_suggestions):
 
 def make_preview_snapshot(dataframe):
 
+    preview = dataframe.head(12)
+
     return {
-        "rows": len(dataframe),
-        "columns_count": len(dataframe.columns),
-        "columns": dataframe.columns.tolist(),
-        "preview_row_ids": dataframe.index.tolist()[:7],
+        "rows": int(len(dataframe)),
+
+        "columns_count": int(len(dataframe.columns)),
+
+        "columns": [
+            str(column)
+            for column in dataframe.columns
+        ],
+
+        "preview_row_ids": json.loads(
+            pd.Series(preview.index).to_json(
+                orient="values"
+            )
+        ),
+
         "preview_rows": json.loads(
-            dataframe.head(7).to_json(
+            preview.to_json(
                 orient="records",
                 date_format="iso"
             )
-        )
+        ),
     }
 
 
 def compare_snapshots(before, after):
 
-    before_rows = before["preview_rows"]
-    after_rows = after["preview_rows"]
+    common_columns = [
+        column
+        for column in before.columns
+        if column in after.columns
+    ]
 
-    before_columns = before["columns"]
-    after_columns = after["columns"]
+    shared_indices = before.index.intersection(
+        after.index
+    )
+
+    changed_cells = []
+    total_changed_cells = 0
+
+    for column in common_columns:
+
+        old_values = before.loc[
+            shared_indices, column
+        ].astype("string")
+
+        new_values = after.loc[
+            shared_indices, column
+        ].astype("string")
+
+        changed = (
+            old_values.fillna("<NULL>") !=
+            new_values.fillna("<NULL>")
+        )
+
+        changed_indices = changed[changed].index
+
+        total_changed_cells += len(changed_indices)
+
+        for row_id in changed_indices[:100]:
+
+            old_value = before.at[row_id, column]
+            new_value = after.at[row_id, column]
+
+            changed_cells.append({
+                "row_id": str(row_id),
+
+                "column": str(column),
+
+                "old_value": json.loads(
+                    pd.Series([old_value]).to_json(
+                        orient="values"
+                    )
+                )[0],
+
+                "new_value": json.loads(
+                    pd.Series([new_value]).to_json(
+                        orient="values"
+                    )
+                )[0],
+            })
+
+    added_columns = [
+        str(column)
+        for column in after.columns
+        if column not in before.columns
+    ]
+
+    removed_columns = [
+        str(column)
+        for column in before.columns
+        if column not in after.columns
+    ]
+
+    removed_row_ids = [
+        str(row_id)
+        for row_id in before.index.difference(
+            after.index
+        )[:100]
+    ]
 
     return {
-        "rows_removed": max(
-            0,
-            before["rows"] - after["rows"]
+        "rows_removed": int(
+            len(before) - len(after)
         ),
-        "removed_row_ids": [],
-        "columns_removed": [
-            column
-            for column in before_columns
-            if column not in after_columns
-        ],
-        "changed_cells": [],
-        "total_changed_cells": 0
+
+        "removed_row_ids": removed_row_ids,
+
+        "columns_added": added_columns,
+
+        "columns_removed": removed_columns,
+
+        "changed_cells": changed_cells,
+
+        "total_changed_cells": int(total_changed_cells),
     }
 
 
+# =========================================================
+# EXECUTE ONE GUIDED CLEANING SUGGESTION
+# =========================================================
+
 def execute_one_suggestion(dataframe, suggestion):
+
+    # Unsafe suggestions require explicit user approval.
+    # Once accepted, execute the corresponding review action.
+
+    if suggestion.get("safe_for_auto") is False:
+
+        try:
+            cleaned_dataframe, review_report = (
+                execute_review_actions(
+                    dataframe,
+                    [suggestion],
+                    [suggestion["id"]],
+                )
+            )
+
+        except (ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=str(exc)
+            )
+
+        return (
+            cleaned_dataframe,
+            review_report,
+            [],
+            True,
+        )
+
+    # Safe suggestions use the automatic cleaning plan.
 
     plan, needs_confirmation = build_auto_cleaning_plan(
         [suggestion]
     )
 
     has_operations = any([
-        plan.get("conversions"),
-        plan.get("normalize_text_columns"),
-        plan.get("drop_duplicates"),
-        plan.get("drop_columns"),
-        plan.get("impute_columns")
+        bool(plan.get("conversions")),
+        bool(plan.get("normalize_text_columns")),
+        bool(plan.get("drop_duplicates")),
+        bool(plan.get("drop_columns")),
+        bool(plan.get("impute_columns")),
     ])
 
     if not has_operations:
 
-        return dataframe, {
-            "status": "manual_review_required",
-            "needs_confirmation": needs_confirmation
-        }
+        return (
+            dataframe.copy(),
+            {},
+            needs_confirmation,
+            False,
+        )
 
-    cleaned_dataframe, report = execute_cleaning_plan(
-        dataframe,
-        plan
+    try:
+        cleaned_dataframe, report = execute_cleaning_plan(
+            dataframe,
+            plan,
+        )
+
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        )
+
+    return (
+        cleaned_dataframe,
+        report,
+        needs_confirmation,
+        True,
     )
-
-    return cleaned_dataframe, {
-        "status": "success",
-        "report": report,
-        "needs_confirmation": needs_confirmation
-    }
 
 
 # =========================================================
@@ -168,7 +315,7 @@ def execute_one_suggestion(dataframe, suggestion):
 @router.get("/datasets/{dataset_id}/cleaning/suggestions")
 def get_cleaning_suggestions(
     dataset_id: str,
-    session_id: str = Depends(get_current_session)
+    session_id: str = Depends(get_current_session),
 ):
 
     dataset_path = get_dataset_path(
@@ -182,7 +329,9 @@ def get_cleaning_suggestions(
             detail="Dataset not found"
         )
 
-    dataframe = read_original_dataset(dataset_path)
+    dataframe = read_original_dataset(
+        dataset_path
+    )
 
     suggestions = generate_cleaning_suggestions(
         dataframe
@@ -191,7 +340,7 @@ def get_cleaning_suggestions(
     return {
         "dataset_id": dataset_id,
         "total_suggestions": len(suggestions),
-        "suggestions": suggestions
+        "suggestions": suggestions,
     }
 
 
@@ -202,7 +351,7 @@ def get_cleaning_suggestions(
 @router.post("/datasets/{dataset_id}/cleaning/auto")
 def execute_auto_cleaning(
     dataset_id: str,
-    session_id: str = Depends(get_current_session)
+    session_id: str = Depends(get_current_session),
 ):
 
     dataset_path = get_dataset_path(
@@ -272,10 +421,13 @@ def execute_auto_cleaning(
         # 6. Initial dataset snapshot
         initial_snapshot = {
             "rows": len(dataframe),
+
             "columns": len(dataframe.columns),
+
             "missing_cells": int(
                 dataframe.isna().sum().sum()
             ),
+
             "preview": json.loads(
                 dataframe.head(7).to_json(
                     orient="records",
@@ -315,16 +467,11 @@ def execute_auto_cleaning(
             detail=f"Automatic cleaning failed: {str(error)}"
         )
 
-
-# =========================================================
-# AUTO CLEAN REVIEW ACTIONS
-# =========================================================
-
 @router.post("/datasets/{dataset_id}/cleaning/review")
 def execute_review_cleaning(
     dataset_id: str,
     request: ReviewActionsRequest,
-    session_id: str = Depends(get_current_session)
+    session_id: str = Depends(get_current_session),
 ):
 
     dataset_path = get_dataset_path(
@@ -365,18 +512,17 @@ def execute_review_cleaning(
         # 2. Read automatic cleaning result
         dataframe = pd.read_csv(auto_cleaned_file)
 
-        # 3. Execute only approved review actions
-        cleaned_dataframe, review_report = execute_review_actions(
-            dataframe,
-            suggestions,
-            request.approved_action_ids
-        )
-
-        # 4. Identify rejected actions
+        # 3. Get review suggestions only
         review_suggestions = [
             suggestion
             for suggestion in suggestions
             if suggestion.get("safe_for_auto") is False
+        ]
+
+        approved_suggestions = [
+            suggestion
+            for suggestion in review_suggestions
+            if suggestion["id"] in request.approved_action_ids
         ]
 
         rejected_actions = [
@@ -385,7 +531,101 @@ def execute_review_cleaning(
             if suggestion["id"] not in request.approved_action_ids
         ]
 
-        # 5. Save final cleaned dataset
+        # 4. Initial snapshot
+        def make_review_snapshot(df):
+
+            return {
+                "rows": len(df),
+
+                "columns": len(df.columns),
+
+                "missing_cells": int(
+                    df.isna().sum().sum()
+                ),
+
+                "preview": json.loads(
+                    df.head(7).to_json(
+                        orient="records",
+                        date_format="iso"
+                    )
+                ),
+
+                "row_ids": [
+                    str(index)
+                    for index in df.head(7).index
+                ],
+
+                "column_names": [
+                    str(column)
+                    for column in df.columns
+                ],
+            }
+
+        initial_snapshot = make_review_snapshot(
+            dataframe
+        )
+
+        # 5. Execute approved actions one by one
+        current_dataframe = dataframe.copy()
+
+        steps = []
+        approved_reports = []
+
+        for index, suggestion in enumerate(
+            approved_suggestions,
+            start=1
+        ):
+
+            before_dataframe = current_dataframe.copy()
+
+            updated_dataframe, review_report = (
+                execute_review_actions(
+                    current_dataframe,
+                    [suggestion],
+                    [suggestion["id"]]
+                )
+            )
+
+            changes = compare_snapshots(
+                before_dataframe,
+                updated_dataframe
+            )
+
+            current_dataframe = updated_dataframe
+
+            snapshot = make_review_snapshot(
+                current_dataframe
+            )
+
+            steps.append({
+
+                "step": index,
+
+                "suggestion": suggestion,
+
+                "applied": True,
+
+                "snapshot": snapshot,
+
+                "preview": snapshot["preview"],
+
+                "after": snapshot,
+
+                "changes": changes,
+
+                "report": review_report,
+
+            })
+
+            approved_reports.append({
+                "suggestion": suggestion,
+                "report": review_report,
+                "applied": True,
+            })
+
+        cleaned_dataframe = current_dataframe
+
+        # 6. Save final cleaned dataset
         cleaned_file = dataset_path / "cleaned.csv"
         temporary_file = dataset_path / "cleaned.tmp.csv"
 
@@ -396,26 +636,42 @@ def execute_review_cleaning(
 
         temporary_file.replace(cleaned_file)
 
-        # 6. Return final result
+        # 7. Return final result + animation steps
         return {
+
             "dataset_id": dataset_id,
+
             "status": "success",
+
             "message": "Review actions processed successfully.",
-            "approved_actions": review_report,
+
+            "initial_snapshot": initial_snapshot,
+
+            "steps": steps,
+
+            "approved_actions": approved_reports,
+
             "rejected_actions": rejected_actions,
+
             "rows_before": len(dataframe),
+
             "rows_after": len(cleaned_dataframe),
+
             "columns_before": len(dataframe.columns),
+
             "columns_after": len(cleaned_dataframe.columns),
+
             "missing_cells": int(
                 cleaned_dataframe.isna().sum().sum()
             ),
+
             "preview": json.loads(
                 cleaned_dataframe.head(7).to_json(
                     orient="records",
                     date_format="iso"
                 )
             ),
+
             "cleaned_file": "cleaned.csv"
         }
 
@@ -424,7 +680,9 @@ def execute_review_cleaning(
         pd.errors.ParserError,
         UnicodeDecodeError,
         OSError,
-        ValueError
+        ValueError,
+        TypeError,
+        KeyError
     ) as error:
 
         raise HTTPException(
@@ -441,7 +699,7 @@ def execute_review_cleaning(
 def preview_guided_cleaning(
     dataset_id: str,
     selected_suggestions: list[dict] = Body(...),
-    session_id: str = Depends(get_current_session)
+    session_id: str = Depends(get_current_session),
 ):
 
     dataset_path = get_dataset_path(
@@ -471,52 +729,67 @@ def preview_guided_cleaning(
         )
 
         current_dataframe = dataframe.copy()
+
         steps = []
 
         for index, suggestion in enumerate(
-            verified_suggestions
+            verified_suggestions,
+            start=1
         ):
 
-            before_snapshot = make_preview_snapshot(
-                current_dataframe
-            )
+            before_dataframe = current_dataframe.copy()
 
-            updated_dataframe, result = execute_one_suggestion(
-                current_dataframe,
-                suggestion
-            )
-
-            after_snapshot = make_preview_snapshot(
-                updated_dataframe
+            updated_dataframe, report, needs_confirmation, applied = (
+                execute_one_suggestion(
+                    current_dataframe,
+                    suggestion
+                )
             )
 
             changes = compare_snapshots(
-                before_snapshot,
-                after_snapshot
+                before_dataframe,
+                updated_dataframe
             )
 
             steps.append({
-                "step": index + 1,
+
+                "step": index,
+
                 "suggestion": suggestion,
-                "before": before_snapshot,
-                "after": after_snapshot,
+
+                "applied": applied,
+
+                "before": make_preview_snapshot(
+                    before_dataframe
+                ),
+
+                "after": make_preview_snapshot(
+                    updated_dataframe
+                ),
+
                 "changes": changes,
-                "result": result,
-                "needs_confirmation": result.get(
-                    "needs_confirmation",
-                    []
-                )
+
+                "report": report,
+
+                "needs_confirmation": needs_confirmation,
+
             })
 
+            # Important: update dataset before next operation.
             current_dataframe = updated_dataframe
 
         return {
+
             "dataset_id": dataset_id,
+
             "initial": initial_snapshot,
+
             "steps": steps,
+
             "final": make_preview_snapshot(
                 current_dataframe
-            )
+            ),
+
         }
 
     except (
@@ -541,7 +814,7 @@ def preview_guided_cleaning(
 def apply_guided_cleaning(
     dataset_id: str,
     selected_suggestions: list[dict] = Body(...),
-    session_id: str = Depends(get_current_session)
+    session_id: str = Depends(get_current_session),
 ):
 
     dataset_path = get_dataset_path(
@@ -575,39 +848,53 @@ def apply_guided_cleaning(
         # Apply selected suggestions one by one
         for suggestion in verified_suggestions:
 
-            updated_dataframe, result = execute_one_suggestion(
-                cleaned_dataframe,
-                suggestion
+            updated_dataframe, report, confirmation, applied = (
+                execute_one_suggestion(
+                    cleaned_dataframe,
+                    suggestion
+                )
             )
 
-            if result["status"] == "success":
+            needs_confirmation.extend(
+                confirmation
+            )
+
+            if applied:
 
                 cleaned_dataframe = updated_dataframe
 
                 applied_actions.append({
+
                     "suggestion": suggestion,
-                    "report": result.get("report")
+
+                    "report": report,
+
+                    "applied": True,
+
                 })
-
-            else:
-
-                needs_confirmation.extend(
-                    result.get("needs_confirmation", [])
-                )
 
         # No operations could be applied
         if not applied_actions:
 
             return {
+
                 "dataset_id": dataset_id,
+
                 "status": "manual_review_required",
-                "message": "Selected suggestions require manual review.",
+
+                "message": (
+                    "Selected suggestions require manual review."
+                ),
+
                 "needs_confirmation": needs_confirmation,
+
                 "applied_actions": [],
-                "download_available": False
+
+                "download_available": False,
+
             }
 
-        # Save final cleaned dataset
+        # Save final cleaned dataset separately
         cleaned_file = dataset_path / "cleaned.csv"
         temporary_file = dataset_path / "cleaned.tmp.csv"
 
@@ -619,26 +906,42 @@ def apply_guided_cleaning(
         temporary_file.replace(cleaned_file)
 
         return {
+
             "dataset_id": dataset_id,
+
             "status": "success",
+
+            "applied": True,
+
             "message": "Guided cleaning applied successfully.",
+
             "applied_actions": applied_actions,
+
             "needs_confirmation": needs_confirmation,
+
             "rows_before": len(dataframe),
+
             "rows_after": len(cleaned_dataframe),
+
             "columns_before": len(dataframe.columns),
+
             "columns_after": len(cleaned_dataframe.columns),
+
             "missing_cells": int(
                 cleaned_dataframe.isna().sum().sum()
             ),
+
             "preview": json.loads(
                 cleaned_dataframe.head(7).to_json(
                     orient="records",
                     date_format="iso"
                 )
             ),
+
             "cleaned_file": "cleaned.csv",
-            "download_available": True
+
+            "download_available": True,
+
         }
 
     except (
@@ -662,7 +965,7 @@ def apply_guided_cleaning(
 @router.get("/datasets/{dataset_id}/cleaning/download")
 def download_cleaned_dataset(
     dataset_id: str,
-    session_id: str = Depends(get_current_session)
+    session_id: str = Depends(get_current_session),
 ):
 
     dataset_path = get_dataset_path(
