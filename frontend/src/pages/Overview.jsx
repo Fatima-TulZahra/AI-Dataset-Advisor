@@ -1,12 +1,14 @@
+
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { request } from "../api/client";
+import { useParams, useLocation, Link } from "react-router-dom";
+
+import { getProfile } from "../api/datasets";
+
 import "../styles/Overview.css";
 
 export default function Overview() {
-    const { id: datasetId } = useParams();
+    const { id } = useParams();
     const location = useLocation();
-    const navigate = useNavigate();
 
     const filename = location.state?.filename || "Uploaded Dataset";
 
@@ -17,19 +19,20 @@ export default function Overview() {
     useEffect(() => {
         const loadProfile = async () => {
             try {
-                const response = await request(
-                    `/datasets/${datasetId}/profile`
-                );
+                const response = await getProfile(id);
                 setProfile(response);
-            } catch (err) {
-                setError(err.message || "Unable to load dataset profile.");
+
+            } catch (error) {
+                console.log("Profiling Error:", error);
+                setError(error.message || "Unable to load dataset profile.");
+
             } finally {
                 setLoading(false);
             }
         };
 
         loadProfile();
-    }, [datasetId]);
+    }, [id]);
 
     if (loading) {
         return (
@@ -40,7 +43,11 @@ export default function Overview() {
     }
 
     if (error) {
-        return <div className="overview-error">{error}</div>;
+        return (
+            <div className="overview-error">
+                {error}
+            </div>
+        );
     }
 
     if (!profile) return null;
@@ -50,7 +57,7 @@ export default function Overview() {
     const columnEntries = Array.isArray(columns)
         ? columns.map((column, index) => [
             column.name || column.column_name || `Column ${index + 1}`,
-            column
+            column,
         ])
         : Object.entries(columns);
 
@@ -59,8 +66,9 @@ export default function Overview() {
     const getMissing = (name) => {
         if (Array.isArray(missingValues)) {
             const item = missingValues.find(
-                value => value.column === name || value.name === name
+                (value) => value.column === name || value.name === name
             );
+
             return item?.missing_count || 0;
         }
 
@@ -100,7 +108,9 @@ export default function Overview() {
 
     return (
         <div className="overview-page">
+
             <div className="overview-heading">
+
                 <span>ANALYSIS WORKFLOW</span>
 
                 <div className="overview-steps">
@@ -111,9 +121,11 @@ export default function Overview() {
                     <span>5 Algorithm Recommendations</span>
                     <span>6 Download Dataset</span>
                 </div>
+
             </div>
 
             <div className="dataset-title">
+
                 <div className="dataset-icon">▤</div>
 
                 <div>
@@ -121,9 +133,11 @@ export default function Overview() {
                     <span>Uploaded</span>
                     <p>Understand your data before you clean it.</p>
                 </div>
+
             </div>
 
             <div className="stats-grid">
+
                 <div className="stat-card">
                     <span>DATASET SIZE</span>
                     <h2>{profile.rows} rows</h2>
@@ -147,11 +161,15 @@ export default function Overview() {
                     <h2>{Number(missingPercentage).toFixed(1)}%</h2>
                     <p>Cells missing ({totalMissing})</p>
                 </div>
+
             </div>
 
             <div className="overview-content">
+
                 <div className="columns-panel">
+
                     <div className="panel-heading">
+
                         <div>
                             <h2>▥ Columns</h2>
                             <p>
@@ -160,10 +178,13 @@ export default function Overview() {
                         </div>
 
                         <span>{columnEntries.length} columns</span>
+
                     </div>
 
                     <div className="table-wrapper">
+
                         <table>
+
                             <thead>
                                 <tr>
                                     <th>COLUMN NAME</th>
@@ -174,6 +195,7 @@ export default function Overview() {
                             </thead>
 
                             <tbody>
+
                                 {columnEntries.map(([name, info]) => {
                                     const percentage =
                                         getMissingPercentage(name, info);
@@ -185,9 +207,13 @@ export default function Overview() {
 
                                     return (
                                         <tr key={name}>
+
                                             <td>{name}</td>
+
                                             <td>{getDataType(info)}</td>
+
                                             <td>{percentage}%</td>
+
                                             <td>
                                                 <span
                                                     className={
@@ -199,15 +225,21 @@ export default function Overview() {
                                                     {profileLabel}
                                                 </span>
                                             </td>
+
                                         </tr>
                                     );
                                 })}
+
                             </tbody>
+
                         </table>
+
                     </div>
+
                 </div>
 
                 <div className="next-panel">
+
                     <div className="next-icon">✦</div>
 
                     <h2>What happens next</h2>
@@ -222,20 +254,30 @@ export default function Overview() {
                         <li>✓ Review outliers and data types</li>
                     </ul>
 
-                    <button
+                    {/* Auto Clean functionality */}
+                    <Link
+                        to={`/app/d/${id}/clean/auto`}
+                        className="auto-clean-button"
+                    >
+                        Auto Clean
+                    </Link>
+
+                    {/* Guided Cleaning functionality */}
+                    <Link
+                        to={`/app/d/${id}/cleaning/guided`}
                         className="guided-button"
-                        onClick={() =>
-                            navigate(`/app/d/${datasetId}/cleaning/guided`)
-                        }
                     >
                         Guided: review step by step
-                    </button>
+                    </Link>
 
                     <small>
                         ◉ Your original file is never modified.
                     </small>
+
                 </div>
+
             </div>
+
         </div>
     );
 }
