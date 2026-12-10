@@ -725,3 +725,339 @@ def build_auto_cleaning_plan(suggestions: list) -> tuple:
             plan["conversions"][column] = "datetime"
 
     return plan, needs_confirmation
+
+
+import json
+
+def execute_cleaning_with_snapshots(
+    dataframe: pd.DataFrame,
+    plan: dict,
+    preview_rows: int = 7
+) -> tuple:
+    """
+    Execute cleaning operations sequentially.
+    Capture snapshots and change metadata after every operation.
+    """
+
+    steps = []
+
+    cumulative_plan = {
+        "conversions": {},
+        "normalize_text_columns": [],
+        "drop_duplicates": False,
+        "drop_columns": [],
+        "impute_columns": {}
+    }
+
+    operations = []
+
+    # 1. Data type conversions
+    for column, target in plan.get("conversions", {}).items():
+        operations.append({
+            "type": "conversion",
+            "column": column,
+            "target": target,
+            "title": f"Convert {column} data type"
+        })
+
+    # 2. Text normalization
+    for column in plan.get("normalize_text_columns", []):
+        operations.append({
+            "type": "normalize",
+            "column": column,
+            "title": f"Normalize {column}"
+        })
+
+    # 3. Duplicate removal
+    if plan.get("drop_duplicates"):
+        operations.append({
+            "type": "duplicates",
+            "title": "Remove duplicate rows"
+        })
+
+    # 4. Drop columns
+    for column in plan.get("drop_columns", []):
+        operations.append({
+            "type": "drop",
+            "column": column,
+            "title": f"Remove column {column}"
+        })
+
+    # 5. Missing value imputation
+    for column, strategy in plan.get("impute_columns", {}).items():
+        operations.append({
+            "type": "impute",
+            "column": column,
+            "strategy": strategy,
+            "title": f"Fill missing {column} values"
+        })
+
+    current_dataframe = dataframe.copy()
+
+    def make_snapshot(df):
+        preview_df = df.head(preview_rows)
+
+        return {
+            "rows": len(df),
+            "columns": len(df.columns),
+            "missing_cells": int(df.isna().sum().sum()),
+            "preview": json.loads(
+                preview_df.to_json(
+                    orient="records",
+                    date_format="iso"
+                )
+            ),
+            "row_ids": [str(index) for index in preview_df.index],
+            "column_names": list(df.columns)
+        }
+
+    initial_snapshot = make_snapshot(current_dataframe)
+
+    # Execute operations one by one
+    for operation in operations:
+
+        operation_type = operation["type"]
+
+        previous_dataframe = current_dataframe.copy()
+
+        if operation_type == "conversion":
+            column = operation["column"]
+            cumulative_plan["conversions"][column] = operation["target"]
+
+        elif operation_type == "normalize":
+            cumulative_plan["normalize_text_columns"].append(
+                operation["column"]
+            )
+
+        elif operation_type == "duplicates":
+            cumulative_plan["drop_duplicates"] = True
+
+        elif operation_type == "drop":
+            cumulative_plan["drop_columns"].append(
+                operation["column"]
+            )
+
+        elif operation_type == "impute":
+            cumulative_plan["impute_columns"][
+                operation["column"]
+            ] = operation["strategy"]
+
+        current_dataframe, current_report = execute_cleaning_plan(
+            dataframe,
+            cumulative_plan
+        )
+
+        # Identify removed rows
+        previous_ids = set(previous_dataframe.index)
+        current_ids = set(current_dataframe.index)
+
+        removed_row_ids = [
+            str(index)
+            for index in previous_dataframe.index
+            if index not in current_ids
+        ]
+
+        # Identify changed cells
+        changed_cells = []
+
+        common_columns = [
+            column for column in previous_dataframe.columns
+            if column in current_dataframe.columns
+        ]
+
+        for index in current_dataframe.index:
+
+            if index not in previous_dataframe.index:
+                continue
+
+            for column in common_columns:
+
+                old_value = previous_dataframe.at[index, column]
+                new_value = current_dataframe.at[index, column]
+
+                if pd.isna(old_value) and pd.isna(new_value):
+                    continue
+
+                if pd.isna(old_value) or pd.isna(new_value):
+                    is_changed = True
+                else:
+                    is_changed = old_value != new_value
+
+                if is_changed:
+                    changed_cells.append({
+                        "row_id": str(index),
+                        "column": column
+                    })
+
+        # Identify added and removed columns
+        columns_added = [
+            column for column in current_dataframe.columns
+            if column not in previous_dataframe.columns
+        ]
+
+        columns_removed = [
+            column for column in previous_dataframe.columns
+            if column not in current_dataframe.columns
+        ]
+
+        snapshot = make_snapshot(current_dataframe)
+
+        changes = {
+            "changed_cells": changed_cells,
+            "removed_row_ids": removed_row_ids,
+            "columns_added": columns_added,
+            "columns_removed": columns_removed,
+            "total_changed_cells": len(changed_cells),
+            "rows_removed": len(removed_row_ids)
+        }
+
+        steps.append({
+            "step": len(steps) + 1,
+            "title": operation["title"],
+            "operation": operation_type,
+            "column": operation.get("column"),
+            "rows": snapshot["rows"],
+            "columns": snapshot["columns"],
+            "missing_cells": snapshot["missing_cells"],
+            "preview": snapshot["preview"],
+            "snapshot": snapshot,
+            "after": snapshot,
+            "changes": changes
+        })
+
+    # Final actual cleaning result
+    cleaned_dataframe, report = execute_cleaning_plan(
+        dataframe,
+        plan
+    )
+
+    return cleaned_dataframe, report, steps
+
+def execute_review_actions(
+    dataframe: pd.DataFrame,
+    suggestions: list,
+    approved_action_ids: list
+) -> tuple:
+    """
+    Execute only user-approved review actions.
+
+    Supported review actions:
+    1. drop_column
+    2. flag_outliers
+
+    Original dataframe is never modified.
+    """
+
+    if not isinstance(approved_action_ids, list):
+        raise ValueError(
+            "Approved action IDs must be a list."
+        )
+
+    cleaned_dataframe = dataframe.copy()
+    report = []
+
+    # Find suggestions that require user confirmation.
+    review_suggestions = {
+        suggestion["id"]: suggestion
+        for suggestion in suggestions
+        if isinstance(suggestion, dict)
+        and suggestion.get("safe_for_auto") is False
+    }
+
+    # Validate approved IDs.
+    for action_id in approved_action_ids:
+
+        if action_id not in review_suggestions:
+            raise ValueError(
+                f"Invalid review action ID: {action_id}"
+            )
+
+    # Execute approved actions.
+    for action_id in approved_action_ids:
+
+        suggestion = review_suggestions[action_id]
+
+        action = suggestion.get("recommended_action")
+        column = suggestion.get("column")
+
+        if column not in cleaned_dataframe.columns:
+            raise ValueError(
+                f"Column '{column}' does not exist."
+            )
+
+        # 1. Drop an approved column.
+        if action == "drop_column":
+
+            cleaned_dataframe = cleaned_dataframe.drop(
+                columns=[column]
+            )
+
+            report.append({
+                "id": action_id,
+                "action": "drop_column",
+                "column": column,
+                "status": "executed",
+                "message": f"Column '{column}' was removed."
+            })
+
+        # 2. Flag approved outliers.
+        elif action == "flag_outliers":
+
+            if not pd.api.types.is_numeric_dtype(
+                cleaned_dataframe[column]
+            ):
+                raise ValueError(
+                    f"Column '{column}' must be numeric "
+                    "to flag outliers."
+                )
+
+            lower_limit = suggestion.get("lower_limit")
+            upper_limit = suggestion.get("upper_limit")
+
+            if lower_limit is None or upper_limit is None:
+                raise ValueError(
+                    f"Outlier limits are missing for '{column}'."
+                )
+
+            # Generate a new flag column.
+            flag_column = f"{column}_is_outlier"
+
+            if flag_column in cleaned_dataframe.columns:
+                raise ValueError(
+                    f"Column '{flag_column}' already exists."
+                )
+
+            outlier_mask = (
+                (cleaned_dataframe[column] < lower_limit)
+                | (cleaned_dataframe[column] > upper_limit)
+            )
+
+            outlier_mask = outlier_mask.fillna(False)
+
+            cleaned_dataframe[flag_column] = (
+                outlier_mask.astype(bool)
+            )
+
+            flagged_count = int(outlier_mask.sum())
+
+            report.append({
+                "id": action_id,
+                "action": "flag_outliers",
+                "column": column,
+                "flag_column": flag_column,
+                "flagged_count": flagged_count,
+                "lower_limit": lower_limit,
+                "upper_limit": upper_limit,
+                "status": "executed",
+                "message": (
+                    f"{flagged_count} outliers flagged "
+                    f"in '{column}'. Original values preserved."
+                )
+            })
+
+        else:
+            raise ValueError(
+                f"Unsupported review action: {action}"
+            )
+
+    return cleaned_dataframe, report
