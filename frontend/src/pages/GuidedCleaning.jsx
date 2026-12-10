@@ -220,9 +220,8 @@ export default function GuidedCleaning() {
                     const step = preview.steps[index];
 
                     setAnimationMessage(
-                        `Step ${index + 1} of ${totalSteps}: ${
-                            actionLabels[step.suggestion?.recommended_action] ||
-                            formatLabel(step.suggestion?.type)
+                        `Step ${index + 1} of ${totalSteps}: ${actionLabels[step.suggestion?.recommended_action] ||
+                        formatLabel(step.suggestion?.type)
                         }`
                     );
 
@@ -264,10 +263,57 @@ export default function GuidedCleaning() {
     const currentSnapshot =
         animatedSnapshot || preview?.final || null;
 
-    const changedCells =
-        activeStep?.changes?.changed_cells ||
-        lastStep?.changes?.changed_cells ||
-        [];
+    // const changedCells =
+    //     activeStep?.changes?.changed_cells ||
+    //     lastStep?.changes?.changed_cells ||
+    //     [];
+
+    // const changedCellKeys = new Set(
+    //     changedCells.map(
+    //         (cell) => `${cell.row_id}::${cell.column}`
+    //     )
+    // );
+
+    // const removedRowIds = new Set(
+    //     activeStep?.changes?.removed_row_ids ||
+    //     lastStep?.changes?.removed_row_ids ||
+    //     []
+    // );
+
+    // During animation, show the current operation.
+    // Otherwise, show the combined changes from all operations.
+
+    const visibleSteps =
+        applying && activeStep
+            ? [activeStep]
+            : preview?.steps || [];
+
+    const visibleChanges = visibleSteps.map(
+        (step) => step.changes || {}
+    );
+
+    const changedCellsMap = new Map();
+
+    visibleChanges.forEach((changes) => {
+        (changes.changed_cells || []).forEach((cell) => {
+            const key = `${cell.row_id}::${cell.column}`;
+
+            if (changedCellsMap.has(key)) {
+                const existing = changedCellsMap.get(key);
+
+                changedCellsMap.set(key, {
+                    ...existing,
+                    new_value: cell.new_value,
+                });
+            } else {
+                changedCellsMap.set(key, cell);
+            }
+        });
+    });
+
+    const changedCells = Array.from(
+        changedCellsMap.values()
+    );
 
     const changedCellKeys = new Set(
         changedCells.map(
@@ -276,9 +322,39 @@ export default function GuidedCleaning() {
     );
 
     const removedRowIds = new Set(
-        activeStep?.changes?.removed_row_ids ||
-        lastStep?.changes?.removed_row_ids ||
-        []
+        visibleChanges.flatMap(
+            (changes) => changes.removed_row_ids || []
+        )
+    );
+
+    const addedColumns = [
+        ...new Set(
+            visibleChanges.flatMap(
+                (changes) => changes.columns_added || []
+            )
+        )
+    ];
+
+    const addedColumnSet = new Set(addedColumns);
+
+    const removedColumns = [
+        ...new Set(
+            visibleChanges.flatMap(
+                (changes) => changes.columns_removed || []
+            )
+        )
+    ];
+
+    const totalChangedCells = visibleChanges.reduce(
+        (total, changes) =>
+            total + (changes.total_changed_cells || 0),
+        0
+    );
+
+    const totalRowsRemoved = visibleChanges.reduce(
+        (total, changes) =>
+            total + (changes.rows_removed || 0),
+        0
     );
 
     const filteredSuggestions = suggestions.filter((item) => {
@@ -482,13 +558,12 @@ export default function GuidedCleaning() {
                                 return (
                                     <motion.article
                                         key={key}
-                                        className={`recommendation-card ${
-                                            decision === "accepted"
-                                                ? "recommendation-accepted"
-                                                : decision === "skipped"
-                                                    ? "recommendation-skipped"
-                                                    : ""
-                                        }`}
+                                        className={`recommendation-card ${decision === "accepted"
+                                            ? "recommendation-accepted"
+                                            : decision === "skipped"
+                                                ? "recommendation-skipped"
+                                                : ""
+                                            }`}
                                         layout
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
@@ -499,9 +574,8 @@ export default function GuidedCleaning() {
                                     >
                                         <div className="recommendation-top">
                                             <span
-                                                className={`severity-badge ${
-                                                    item.severity || "unknown"
-                                                }`}
+                                                className={`severity-badge ${item.severity || "unknown"
+                                                    }`}
                                             >
                                                 {item.severity || "unknown"}
                                             </span>
@@ -554,11 +628,10 @@ export default function GuidedCleaning() {
 
                                             <div className="decision-buttons">
                                                 <button
-                                                    className={`accept-button ${
-                                                        decision === "accepted"
-                                                            ? "selected"
-                                                            : ""
-                                                    }`}
+                                                    className={`accept-button ${decision === "accepted"
+                                                        ? "selected"
+                                                        : ""
+                                                        }`}
                                                     disabled={applying}
                                                     onClick={() =>
                                                         decide(
@@ -575,11 +648,10 @@ export default function GuidedCleaning() {
                                                 </button>
 
                                                 <button
-                                                    className={`skip-button ${
-                                                        decision === "skipped"
-                                                            ? "selected"
-                                                            : ""
-                                                    }`}
+                                                    className={`skip-button ${decision === "skipped"
+                                                        ? "selected"
+                                                        : ""
+                                                        }`}
                                                     disabled={applying}
                                                     onClick={() =>
                                                         decide(
@@ -636,11 +708,26 @@ export default function GuidedCleaning() {
                             onClick={() => setActiveTab("changes")}
                         >
                             Changes
-                            {lastStep?.changes?.total_changed_cells > 0 && (
+                            {/* {lastStep?.changes?.total_changed_cells > 0 && (
                                 <span className="tab-count">
                                     {lastStep.changes.total_changed_cells}
                                 </span>
-                            )}
+                            )} */}
+                            {(
+                                totalChangedCells +
+                                totalRowsRemoved +
+                                addedColumns.length +
+                                removedColumns.length
+                            ) > 0 && (
+                                    <span className="tab-count">
+                                        {(
+                                            totalChangedCells +
+                                            totalRowsRemoved +
+                                            addedColumns.length +
+                                            removedColumns.length
+                                        )}
+                                    </span>
+                                )}
                         </button>
                     </div>
 
@@ -761,10 +848,15 @@ export default function GuidedCleaning() {
 
                                                                 {currentSnapshot.columns.map(
                                                                     (column) => {
+                                                                        // const changed =
+                                                                        //     changedCellKeys.has(
+                                                                        //         `${rowId}::${column}`
+                                                                        //     );
+
                                                                         const changed =
                                                                             changedCellKeys.has(
                                                                                 `${rowId}::${column}`
-                                                                            );
+                                                                            ) || addedColumnSet.has(column);
 
                                                                         return (
                                                                             <td
@@ -782,7 +874,7 @@ export default function GuidedCleaning() {
                                                                             >
                                                                                 {formatValue(row[column])}
 
-                                                                                {changed && (
+                                                                                {/* {changed && (
                                                                                     <motion.span
                                                                                         className="change-indicator"
                                                                                         initial={{
@@ -795,6 +887,22 @@ export default function GuidedCleaning() {
                                                                                         }}
                                                                                     >
                                                                                         UPDATED
+                                                                                    </motion.span>
+                                                                                )} */}
+
+                                                                                {changed && (
+                                                                                    <motion.span
+                                                                                        className="change-indicator"
+                                                                                        initial={{
+                                                                                            opacity: 0,
+                                                                                            scale: 0.7,
+                                                                                        }}
+                                                                                        animate={{
+                                                                                            opacity: 1,
+                                                                                            scale: 1,
+                                                                                        }}
+                                                                                    >
+                                                                                        {addedColumnSet.has(column) ? "ADDED" : "UPDATED"}
                                                                                     </motion.span>
                                                                                 )}
                                                                             </td>
@@ -821,7 +929,7 @@ export default function GuidedCleaning() {
                         preview &&
                         activeTab === "changes" && (
                             <div className="changes-panel">
-                                <div className="change-stat-grid">
+                                {/* <div className="change-stat-grid">
                                     <div>
                                         <span>ROWS REMOVED</span>
                                         <strong>
@@ -845,6 +953,28 @@ export default function GuidedCleaning() {
                                                 lastStep?.changes?.columns_removed?.length ?? 0}
                                         </strong>
                                     </div>
+                                </div> */}
+
+                                <div className="change-stat-grid">
+                                    <div>
+                                        <span>ROWS REMOVED</span>
+                                        <strong>{totalRowsRemoved}</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>CELLS CHANGED</span>
+                                        <strong>{totalChangedCells}</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>COLUMNS ADDED</span>
+                                        <strong>{addedColumns.length}</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>COLUMNS REMOVED</span>
+                                        <strong>{removedColumns.length}</strong>
+                                    </div>
                                 </div>
 
                                 <h3>Operation changes</h3>
@@ -857,8 +987,9 @@ export default function GuidedCleaning() {
                                 )}
 
                                 {changedCells.length === 0 &&
-                                    !activeStep?.changes?.rows_removed &&
-                                    !activeStep?.changes?.columns_removed?.length && (
+                                    totalRowsRemoved === 0 &&
+                                    addedColumns.length === 0 &&
+                                    removedColumns.length === 0 && (
                                         <p className="no-change-message">
                                             No dataset values changed in this operation.
                                         </p>
@@ -889,24 +1020,44 @@ export default function GuidedCleaning() {
                                     )}
                                 </div>
 
-                                {(activeStep?.changes?.removed_row_ids ||
+                                {addedColumns.map((column) => (
+                                    <div className="removed-column" key={column}>
+                                        Added column: {column}
+                                    </div>
+                                ))}
+
+                                {/* {(activeStep?.changes?.removed_row_ids ||
                                     lastStep?.changes?.removed_row_ids)?.length > 0 && (
+                                        <p className="removed-info">
+                                            Removed row IDs:
+                                            {" "}
+                                            {(activeStep?.changes?.removed_row_ids ||
+                                                lastStep?.changes?.removed_row_ids).join(", ")}
+                                        </p>
+                                    )} */}
+
+                                {removedRowIds.size > 0 && (
                                     <p className="removed-info">
                                         Removed row IDs:
                                         {" "}
-                                        {(activeStep?.changes?.removed_row_ids ||
-                                            lastStep?.changes?.removed_row_ids).join(", ")}
+                                        {Array.from(removedRowIds).join(", ")}
                                     </p>
                                 )}
 
-                                {(activeStep?.changes?.columns_removed ||
+                                {/* {(activeStep?.changes?.columns_removed ||
                                     lastStep?.changes?.columns_removed || []).map(
-                                    (column) => (
-                                        <div className="removed-column" key={column}>
-                                            Removed column: {column}
-                                        </div>
-                                    )
-                                )}
+                                        (column) => (
+                                            <div className="removed-column" key={column}>
+                                                Removed column: {column}
+                                            </div>
+                                        )
+                                    )} */}
+
+                                {removedColumns.map((column) => (
+                                    <div className="removed-column" key={column}>
+                                        Removed column: {column}
+                                    </div>
+                                ))}
                             </div>
                         )}
 
