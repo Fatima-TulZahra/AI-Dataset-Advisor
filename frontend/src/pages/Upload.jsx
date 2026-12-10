@@ -19,6 +19,7 @@ export default function Upload() {
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
 
+    // Select CSV or Excel file
     const handleFile = async (selectedFile) => {
         if (!selectedFile) return;
 
@@ -53,17 +54,21 @@ export default function Upload() {
                 if (!response.sheets?.length) {
                     setMessage("No Excel sheets found.");
                 }
+
             } catch (error) {
                 setMessage(error.message || "Excel upload failed.");
                 setIsExcel(false);
+
             } finally {
                 setLoading(false);
             }
+
         } else {
             setIsExcel(false);
         }
     };
 
+    // Upload CSV or process selected Excel sheet
     const handleContinue = async () => {
         if (!file) {
             setMessage("Please select a file first.");
@@ -76,10 +81,14 @@ export default function Upload() {
         try {
             let id = datasetId;
 
+            // Upload CSV
             if (!isExcel) {
                 const response = await uploadDataset(file);
                 id = response.dataset_id;
-            } else {
+            }
+
+            // Select Excel sheet
+            else {
                 if (!selectedSheet || !id) {
                     setMessage("Please select an Excel sheet.");
                     return;
@@ -88,10 +97,14 @@ export default function Upload() {
                 await selectExcelSheet(id, selectedSheet);
             }
 
+            // Validate Dataset ID
             if (!id) {
-                throw new Error("Dataset ID was not returned by the server.");
+                throw new Error(
+                    "Dataset ID was not returned by the server."
+                );
             }
 
+            // Navigate to Dataset Overview
             navigate(`/app/d/${id}/overview`, {
                 state: {
                     filename: file.name,
@@ -100,6 +113,7 @@ export default function Upload() {
 
         } catch (error) {
             setMessage(error.message || "Unable to process dataset.");
+
         } finally {
             setLoading(false);
         }
@@ -110,7 +124,9 @@ export default function Upload() {
 
             <div className="upload-heading">
                 <span>NEW ANALYSIS</span>
+
                 <h1>Upload your dataset</h1>
+
                 <p>
                     Start with a file. We'll profile it before
                     suggesting any changes.
@@ -126,6 +142,7 @@ export default function Upload() {
                         <strong>
                             Step 1 of 6: Choose the file you want to look at.
                         </strong>
+
                         <p>Nothing is changed or shared.</p>
                     </div>
                 </div>
@@ -138,6 +155,7 @@ export default function Upload() {
                         handleFile(event.dataTransfer.files[0]);
                     }}
                 >
+
                     <div className="upload-icon">⇧</div>
 
                     <h2>Drop your file here</h2>
@@ -171,6 +189,7 @@ export default function Upload() {
 
                     {isExcel && sheets.length > 0 && (
                         <div className="sheet-selection">
+
                             <h3>Select Excel Sheet</h3>
 
                             <select
@@ -179,7 +198,9 @@ export default function Upload() {
                                     setSelectedSheet(event.target.value)
                                 }
                             >
-                                <option value="">Choose a sheet</option>
+                                <option value="">
+                                    Choose a sheet
+                                </option>
 
                                 {sheets.map((sheet) => (
                                     <option key={sheet} value={sheet}>
@@ -187,12 +208,16 @@ export default function Upload() {
                                     </option>
                                 ))}
                             </select>
+
                         </div>
                     )}
 
                     {message && (
-                        <p className="upload-message">{message}</p>
+                        <p className="upload-message">
+                            {message}
+                        </p>
                     )}
+
                 </div>
 
                 <div className="upload-cards">
@@ -211,7 +236,9 @@ export default function Upload() {
 
                         <div>
                             <strong>Excel with several sheets?</strong>
-                            <p>Choose which sheet you want to analyze.</p>
+                            <p>
+                                Choose which sheet you want to analyze.
+                            </p>
                         </div>
                     </div>
 
@@ -224,16 +251,22 @@ export default function Upload() {
                         type="button"
                         onClick={() => navigate("/app")}
                     >
-                        Back
+                        ← My datasets
                     </button>
 
                     <button
                         className="continue-button"
                         type="button"
                         onClick={handleContinue}
-                        disabled={!file || loading}
+                        disabled={
+                            loading ||
+                            !file ||
+                            (isExcel && (!datasetId || !selectedSheet))
+                        }
                     >
-                        {loading ? "Processing..." : "Continue"}
+                        {loading
+                            ? "Please wait..."
+                            : "Upload and continue →"}
                     </button>
 
                 </div>
