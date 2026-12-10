@@ -243,11 +243,47 @@ td {
 
 .auto-clean-button,
 .guided-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
     width: 100%;
+    min-height: 46px;
     padding: 14px;
     border-radius: 9px;
     margin-top: 12px;
+    text-align: center;
+    text-decoration: none;
     cursor: pointer;
+    font-size: 13px;
+    font-weight: bold;
+    transition: 0.2s ease;
+}
+
+.auto-clean-button {
+    background: #18c7dc;
+    color: #061324;
+    border: 1px solid #18c7dc;
+}
+
+.auto-clean-button:hover {
+    background: #10b5ca;
+}
+
+.guided-button {
+    background: #142238;
+    color: white;
+    border: 1px solid #263c53;
+}
+
+.guided-button:hover {
+    background: #1b304b;
+}
+
+.next-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
 }
 
 .auto-clean-button {
