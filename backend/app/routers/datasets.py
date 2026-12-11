@@ -13,7 +13,8 @@ from app.dependencies import get_current_session
 
 from app.services.storage_service import (
     create_dataset_storage,
-    get_dataset_path
+    get_dataset_path,
+    get_session_path
 )
 
 
@@ -233,3 +234,42 @@ async def select_excel_sheet(
         "rows": len(dataframe),
         "columns": len(dataframe.columns)
     }
+
+
+@router.get("/datasets")
+def list_my_datasets(
+    session_id: str = Depends(get_current_session)
+):
+    session_path = get_session_path(session_id)
+
+    if session_path is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    datasets = []
+
+    for dataset_path in session_path.iterdir():
+        if not dataset_path.is_dir():
+            continue
+
+        info_path = dataset_path / "info.json"
+
+        if not info_path.is_file():
+            continue
+
+        try:
+            with open(info_path, "r", encoding="utf-8") as file:
+                info = json.load(file)
+
+            datasets.append({
+                "dataset_id": dataset_path.name,
+                "filename": info.get("filename", "Untitled dataset"),
+                "rows": info.get("rows"),
+                "columns": info.get("columns"),
+                "status": info.get("status", "ready"),
+                "selected_sheet": info.get("selected_sheet")
+            })
+
+        except (OSError, ValueError):
+            continue
+
+    return {"datasets": datasets}

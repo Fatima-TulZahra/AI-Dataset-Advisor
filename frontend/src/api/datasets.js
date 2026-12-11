@@ -54,3 +54,5 @@ export const runReviewActions = (id, approvedActionIds) => {
     },
   });
 };
+
+export const listDatasets = () => request("/datasets");

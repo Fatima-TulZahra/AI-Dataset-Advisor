@@ -18,3 +18,12 @@ TASK_CLASSIFICATION_MAX_UNIQUE = 20
 TEST_SIZE = 0.20
 RANDOM_STATE = 42
 MODEL_TIME_LIMIT_SEC = 60
+
+# OpenAI Data Expert configuration
+from dotenv import load_dotenv
+import os
+
+load_dotenv(BASE_DIR / ".env")
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6.2-sol")

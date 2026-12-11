@@ -1,6 +1,4 @@
-//Both merge
 import { useEffect, useState } from "react";
-
 import {
     BrowserRouter,
     Navigate,
@@ -10,41 +8,41 @@ import {
     useLocation,
 } from "react-router-dom";
 
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+
 import Header from "./components/Header";
 import AnalysisWorkflow from "./components/AnalysisWorkflow";
 
-import { AuthProvider } from "./context/AuthContext";
-
-// Authentication (future use)
-// import ProtectedRoute from "./components/ProtectedRoute";
-
-// Pages
-// import Landing from "./pages/Landing";
-// import Signup from "./pages/Signup";
-// import Login from "./pages/Login";
-
+import Landing from "./pages/Landing";
+import Auth from "./pages/Auth";
 import Upload from "./pages/Upload";
 import Overview from "./pages/Overview";
 import AutoClean from "./pages/AutoClean";
 import GuidedCleaning from "./pages/GuidedCleaning";
-
-// import NotFound from "./pages/NotFound";
+import Expert from "./pages/Expert";
+import MyDatasets from "./pages/MyDatasets";
 
 import { initializeSession } from "./api/datasets";
 
-
-// Initialize backend session
 function BackendSession() {
-
     const [status, setStatus] = useState("loading");
 
     useEffect(() => {
+        let active = true;
+
         initializeSession()
-            .then(() => setStatus("success"))
+            .then(() => {
+                if (active) setStatus("success");
+            })
             .catch((error) => {
                 console.error("Backend Session Error:", error);
-                setStatus("error");
+                if (active) setStatus("error");
             });
+
+        return () => {
+            active = false;
+        };
     }, []);
 
     if (status === "loading") {
@@ -58,119 +56,111 @@ function BackendSession() {
     return <Outlet />;
 }
 
-
-// Common Layout for App Pages
 function AppLayout() {
-
-    const location = useLocation();
-
-    let currentStep = 1;
-
-    if (location.pathname.includes("/overview")) {
-        currentStep = 2;
-    }
-    else if (
-        location.pathname.includes("/clean/auto") ||
-        location.pathname.includes("/cleaning/guided")
-    ) {
-        currentStep = 3;
-    }
-    else if (location.pathname.includes("/clean/results")) {
-        currentStep = 4;
-    }
-    else if (location.pathname.includes("/recommendations")) {
-        currentStep = 5;
-    }
-    else if (location.pathname.includes("/download")) {
-        currentStep = 6;
-    }
-
     return (
         <>
             <Header />
-
-            <AnalysisWorkflow currentStep={currentStep} />
-
             <Outlet />
         </>
     );
 }
 
+function WorkflowLayout() {
+    const location = useLocation();
+    const path = location.pathname;
 
-export default function App() {
+    let currentStep = 1;
+
+    if (path.includes("/overview")) {
+        currentStep = 2;
+    } else if (
+        path.includes("/clean/auto") ||
+        path.includes("/cleaning/guided")
+    ) {
+        currentStep = 3;
+    } else if (path.includes("/clean/results")) {
+        currentStep = 4;
+    } else if (path.includes("/recommendations")) {
+        currentStep = 5;
+    } else if (path.includes("/download")) {
+        currentStep = 6;
+    }
 
     return (
-        <AuthProvider>
+        <>
+            <AnalysisWorkflow currentStep={currentStep} />
+            <Outlet />
+        </>
+    );
+}
 
-            <BrowserRouter>
+function NotFound() {
+    return (
+        <div style={{ padding: 32 }}>
+            <h2>Page not found</h2>
+            <a href="/app/upload">Go to Upload</a>
+        </div>
+    );
+}
 
+export default function App() {
+    return (
+        <BrowserRouter>
+            <AuthProvider>
                 <Routes>
-
-                    {/* Future: Public routes */}
-                    {/*
+                    {/* Public pages */}
                     <Route path="/" element={<Landing />} />
-                    <Route path="/signup" element={<Signup />} />
-                    <Route path="/login" element={<Login />} />
-                    */}
+                    <Route path="/login" element={<Auth />} />
+                    <Route path="/register" element={<Auth />} />
 
-                    {/* Current working routes */}
-                    <Route element={<BackendSession />}>
-
-                        <Route
-                            path="/"
-                            element={<Navigate to="/app/upload" replace />}
-                        />
-
-                        <Route
-                            path="/app"
-                            element={<Navigate to="/app/upload" replace />}
-                        />
-
-                        {/* Common Layout */}
-                        <Route element={<AppLayout />}>
-
-                            <Route
-                                path="/app/upload"
-                                element={<Upload />}
-                            />
-
-                            <Route
-                                path="/app/d/:id/overview"
-                                element={<Overview />}
-                            />
-
-                            <Route
-                                path="/app/d/:id/clean/auto"
-                                element={<AutoClean />}
-                            />
-
-                            <Route
-                                path="/app/d/:id/cleaning/guided"
-                                element={<GuidedCleaning />}
-                            />
-
-                        </Route>
-
-                    </Route>
-
-                    {/* Future: Enable authentication protection */}
-                    {/*
+                    {/* Login-protected application */}
                     <Route element={<ProtectedRoute />}>
                         <Route element={<BackendSession />}>
-                            Your protected routes will go here.
+                            <Route element={<AppLayout />}>
+                                <Route
+                                    path="/app"
+                                    element={<Navigate to="/app/upload" replace />}
+                                />
+
+                                <Route
+                                    path="/app/datasets"
+                                    element={<MyDatasets />}
+                                />
+
+                                {/* Dataset workflow pages */}
+                                <Route element={<WorkflowLayout />}>
+                                    <Route
+                                        path="/app/upload"
+                                        element={<Upload />}
+                                    />
+
+                                    <Route
+                                        path="/app/d/:id/overview"
+                                        element={<Overview />}
+                                    />
+
+                                    <Route
+                                        path="/app/d/:id/clean/auto"
+                                        element={<AutoClean />}
+                                    />
+
+                                    <Route
+                                        path="/app/d/:id/cleaning/guided"
+                                        element={<GuidedCleaning />}
+                                    />
+
+                                    <Route
+                                        path="/app/d/:id/expert"
+                                        element={<Expert />}
+                                    />
+                                </Route>
+                            </Route>
                         </Route>
                     </Route>
-                    */}
 
-                    {/* Future: Not Found page */}
-                    {/*
                     <Route path="*" element={<NotFound />} />
-                    */}
-
                 </Routes>
-
-            </BrowserRouter>
-
-        </AuthProvider>
+            </AuthProvider>
+        </BrowserRouter>
     );
 }

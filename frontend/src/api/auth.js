@@ -1,53 +1,25 @@
-
-///////  Merge
 import { request } from "./client";
 
-import {
-  USE_MOCK,
-  delay,
-  mockUser,
-  isMockLoggedIn,
-  setMockLoggedIn,
-  notLoggedIn,
-} from "./mock";
-
-// Get the current session or user.
-export const getMe = () => {
-  if (USE_MOCK) {
-    return isMockLoggedIn()
-      ? delay(mockUser)
-      : Promise.reject(notLoggedIn());
-  }
-
-  return request("/session");
+export const getMe = async () => {
+    const response = await request("/auth/me");
+    return response.user;
 };
 
-// Login using the existing session-based backend.
-export const login = ({ email, password }) => {
-  if (USE_MOCK) {
-    setMockLoggedIn(true);
-    return delay(mockUser);
-  }
-
-  return request("/session");
+export const login = async (email, password) => {
+    const response = await request("/auth/login", {
+        method: "POST",
+        body: { email, password },
+    });
+    return response.user;
 };
 
-// Register using the existing session-based backend.
-export const register = ({ name, email, password }) => {
-  if (USE_MOCK) {
-    setMockLoggedIn(true);
-    return delay(mockUser);
-  }
-
-  return request("/session");
+export const register = async (name, email, password) => {
+    const response = await request("/auth/register", {
+        method: "POST",
+        body: { name, email, password },
+    });
+    return response.user;
 };
 
-// Logout and clear the current session.
-export const logout = () => {
-  if (USE_MOCK) {
-    setMockLoggedIn(false);
-    return delay({ ok: true });
-  }
-
-  return request("/session", { method: "DELETE" });
-};
+export const logout = () =>
+    request("/auth/logout", { method: "POST" });

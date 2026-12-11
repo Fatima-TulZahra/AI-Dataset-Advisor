@@ -1,134 +1,377 @@
-/* Header styling */
+﻿@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
 
-header {
-  width: 100%;
-  background: #080e1b;
-  border-bottom: 1px solid #1b293d;
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    width: 100%;
+    background: rgba(7, 13, 25, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(160, 190, 220, 0.13);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
 }
 
-.header-container {
-  min-height: 70px;
-  padding: 0 35px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 25px;
+.app-header *,
+.app-header *::before,
+.app-header *::after {
+    box-sizing: border-box;
 }
 
-/* Logo section */
-
-.logo-section {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.app-header .header-container {
+    width: 100%;
+    min-height: 76px;
+    padding: 0 clamp(18px, 4vw, 64px);
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
 }
 
-.logo-icon {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #22d3ee;
-  background: #11243a;
-  border-radius: 10px;
+/* Same logo design as Landing page */
+
+.app-header .landing-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    text-decoration: none;
+    color: #f2f7fc;
 }
 
-.brand-name {
-  color: #e5edf8;
-  font-size: 18px;
-  font-weight: bold;
-  white-space: nowrap;
+.app-header .landing-logo-mark {
+    display: flex;
+    width: 39px;
+    height: 39px;
+    align-items: center;
+    justify-content: center;
+    color: #20d8e9;
+    filter: drop-shadow(0 0 9px rgba(32, 216, 233, 0.18));
+}
+
+.app-header .landing-logo-mark svg {
+    width: 100%;
+    height: 100%;
+}
+
+.app-header .landing-logo-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+    letter-spacing: 1.7px;
+    font-size: 10px;
+}
+
+.app-header .landing-logo-text strong {
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+.app-header .landing-logo-text span {
+    margin-top: 4px;
+    color: #20d8e9;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 3px;
 }
 
 /* Navigation */
 
-.main-nav ul {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.app-header .main-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    align-self: stretch;
 }
 
-.main-nav a {
-  color: #9ba8ba;
-  text-decoration: none;
-  font-size: 14px;
-  padding: 25px 0;
+.app-header .nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 16px;
+    color: #9aacc1;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease, background 0.2s ease;
 }
 
-.main-nav a.active {
-  color: #22d3ee;
-  border-bottom: 2px solid #22d3ee;
+.app-header .nav-link:hover {
+    color: #f2f7fc;
 }
 
-/* User actions */
-
-.user-actions {
-  display: flex;
-  align-items: center;
-  gap: 18px;
+.app-header .nav-link.active {
+    color: #20d8e9;
 }
 
-.status-badge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 13px;
-  border: 1px solid #26364d;
-  border-radius: 20px;
-  color: #aebbd0;
-  font-size: 12px;
-  white-space: nowrap;
+.app-header .nav-link.active::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 16px;
+    right: 16px;
+    height: 2px;
+    background: #20d8e9;
+    border-radius: 5px 5px 0 0;
+    box-shadow: 0 0 12px rgba(32, 216, 233, 0.45);
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  background: #22c55e;
-  border-radius: 50%;
+/* Right side */
+
+.app-header .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
 }
 
-.account-btn {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 13px;
-  background: #111d34;
-  border: 1px solid #26364d;
-  border-radius: 10px;
-  color: #e5edf8;
-  cursor: pointer;
+.app-header .workspace-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    color: #a7bacb;
+    background: rgba(16, 29, 48, 0.65);
+    border: 1px solid rgba(160, 190, 220, 0.13);
+    border-radius: 30px;
+    font-size: 10px;
+    white-space: nowrap;
 }
 
-.avatar {
-  width: 27px;
-  height: 27px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #164e63;
-  color: #67e8f9;
-  border-radius: 50%;
-  font-weight: bold;
+.app-header .status-indicator {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #37d69b;
+    box-shadow: 0 0 10px rgba(55, 214, 155, 0.7);
 }
 
-/* Responsive */
+.app-header .account-wrapper {
+    position: relative;
+}
 
-@media (max-width: 850px) {
-  .header-container {
-    flex-wrap: wrap;
-    padding: 15px;
-  }
+.app-header .account-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    color: #f2f7fc;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: 0.2s ease;
+}
 
-  .main-nav ul {
-    gap: 15px;
-    flex-wrap: wrap;
-  }
+.app-header .account-btn:hover,
+.app-header .account-btn.account-open {
+    background: #101d30;
+    border-color: rgba(160, 190, 220, 0.14);
+}
 
-  .user-actions {
-    flex-wrap: wrap;
-  }
+.app-header .avatar {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: #071522;
+    background: linear-gradient(135deg, #83f4f2, #20d8e9);
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.app-header .account-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.app-header .account-name {
+    max-width: 125px;
+    overflow: hidden;
+    color: #edf5fb;
+    font-size: 12px;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-header .account-label {
+    color: #7f93aa;
+    font-size: 10px;
+}
+
+.app-header .account-chevron {
+    width: 15px;
+    height: 15px;
+    margin-left: 5px;
+    stroke: #91a3b9;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.2s ease;
+}
+
+.app-header .account-open .account-chevron {
+    transform: rotate(180deg);
+}
+
+.app-header .account-dropdown {
+    position: absolute;
+    top: calc(100% + 13px);
+    right: 0;
+    width: 265px;
+    padding: 13px;
+    background: #101d30;
+    border: 1px solid rgba(160, 190, 220, 0.16);
+    border-radius: 15px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+    animation: accountDrop 0.18s ease-out;
+}
+
+@keyframes accountDrop {
+    from { opacity: 0; transform: translateY(-7px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.app-header .dropdown-user {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 5px 13px;
+}
+
+.app-header .dropdown-user > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.app-header .dropdown-user strong {
+    overflow: hidden;
+    color: #f2f7fc;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-header .dropdown-user > div span {
+    overflow: hidden;
+    color: #91a3b9;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-header .dropdown-avatar {
+    width: 39px;
+    height: 39px;
+}
+
+.app-header .dropdown-divider {
+    height: 1px;
+    margin: 3px 0 9px;
+    background: rgba(160, 190, 220, 0.12);
+}
+
+.app-header .logout-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px;
+    color: #ff9292;
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.app-header .logout-btn:hover {
+    background: rgba(255, 100, 100, 0.09);
+}
+
+.app-header .logout-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.app-header .logout-btn svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.app-header .logout-error {
+    margin: 5px 5px 8px;
+    color: #ff9292;
+    font-size: 11px;
+}
+
+@media (max-width: 900px) {
+    .app-header .header-container {
+        gap: 12px;
+        flex-wrap: wrap;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    .app-header .main-nav {
+        order: 3;
+        width: 100%;
+        min-height: 42px;
+        justify-content: center;
+        border-top: 1px solid rgba(160, 190, 220, 0.09);
+    }
+
+    .app-header .nav-link {
+        min-height: 42px;
+        padding: 0 13px;
+    }
+
+    .app-header .nav-link.active::after {
+        left: 13px;
+        right: 13px;
+    }
+}
+
+@media (max-width: 520px) {
+    .app-header .header-container {
+        padding-left: 15px;
+        padding-right: 15px;
+    }
+
+    .app-header .workspace-status,
+    .app-header .account-info,
+    .app-header .account-chevron {
+        display: none;
+    }
+
+    .app-header .main-nav {
+        gap: 0;
+    }
+
+    .app-header .nav-link {
+        padding: 0 10px;
+        font-size: 11px;
+    }
+
+    .app-header .account-btn {
+        padding: 4px;
+    }
 }
