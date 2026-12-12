@@ -1171,7 +1171,6 @@ export default function GuidedCleaning() {
                             <a
                                 className="download-cleaned-button"
                                 href={`/api/datasets/${id}/cleaning/download`}
-                                download="cleaned_dataset.csv"
                             >
                                 ↓ Download Cleaned Dataset
                             </a>

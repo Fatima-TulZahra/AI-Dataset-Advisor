@@ -1,12 +1,18 @@
-import json
-import pandas as pd
+
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Body
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.dependencies import get_current_session
-from app.services.storage_service import get_dataset_path
+from app.services.storage_service import (
+    get_dataset_path,
+    get_dataset_original_filename,
+)
+
+import json
+import pandas as pd
 
 from app.services.cleaner import (
     generate_cleaning_suggestions,
@@ -16,9 +22,7 @@ from app.services.cleaner import (
     execute_cleaning_plan,
 )
 
-
 router = APIRouter()
-
 
 class ReviewActionsRequest(BaseModel):
     approved_action_ids: list[str] = Field(default_factory=list)
@@ -987,8 +991,11 @@ def download_cleaned_dataset(
             detail="Cleaned dataset not found. Apply cleaning first."
         )
 
+    original_filename = get_dataset_original_filename(dataset_path)
+    dataset_name = Path(original_filename).stem
+
     return FileResponse(
         path=cleaned_file,
-        filename="cleaned.csv",
+        filename=f"{dataset_name}_cleaned.csv",
         media_type="text/csv"
     )
