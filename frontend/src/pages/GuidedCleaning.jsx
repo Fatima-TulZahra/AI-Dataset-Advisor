@@ -1171,10 +1171,18 @@ export default function GuidedCleaning() {
                             <a
                                 className="download-cleaned-button"
                                 href={`/api/datasets/${id}/cleaning/download`}
-                                download="cleaned_dataset.csv"
                             >
                                 ↓ Download Cleaned Dataset
                             </a>
+
+                            <button
+                                type="button"
+                                className="continue-models-button"
+                                onClick={() => navigate(`/app/d/${id}/models`)}
+                            >
+                                Continue to Model Recommendations →
+                            </button>
+
                         </>
                     )}
 

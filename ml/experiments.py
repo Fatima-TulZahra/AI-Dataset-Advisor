@@ -35,7 +35,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.svm import SVC, SVR
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
-from meta_features import extract_meta_features
+from app.services.meta_features import extract_meta_features
 
 RANDOM_STATE = 42
 N_SPLITS = 5
@@ -101,28 +101,184 @@ def _subsample(X, y, n, task):
     return Xs, ys
 
 
+
 def run_cv(name, model, X, y, task, num, cat):
-    """5-fold cross-validation of one algorithm. Returns dict of scores (NaN if it failed)."""
+    """Adaptive cross-validation for classification and regression."""
+
     if name in SLOW_ALGOS:
         X, y = _subsample(X, y, SLOW_MAX_ROWS, task)
+
     if task == "classification":
-        cv = StratifiedKFold(N_SPLITS, shuffle=True, random_state=RANDOM_STATE)
-        scoring = {"f1": "f1_macro", "acc": "accuracy"}
+        min_class_count = int(y.value_counts().min())
+
+        if min_class_count < 2:
+            raise ValueError(
+                "Each class needs at least 2 rows for cross-validation."
+            )
+
+        # Use fewer folds when a class has fewer than 5 rows.
+        n_splits = min(N_SPLITS, min_class_count)
+
+        cv = StratifiedKFold(
+            n_splits=n_splits,
+            shuffle=True,
+            random_state=RANDOM_STATE
+        )
+
+        scoring = {
+            "f1": "f1_macro",
+            "acc": "accuracy",
+            "precision": "precision_macro",
+            "recall": "recall_macro",
+        }
+
     else:
-        cv = KFold(N_SPLITS, shuffle=True, random_state=RANDOM_STATE)
-        scoring = {"r2": "r2"}
+        if len(y) < 4:
+            raise ValueError(
+                "Regression requires at least 4 rows for cross-validation."
+            )
+
+        # Keep at least 2 samples in every validation fold.
+        n_splits = min(N_SPLITS, len(y) // 2)
+
+        cv = KFold(
+            n_splits=n_splits,
+            shuffle=True,
+            random_state=RANDOM_STATE
+        )
+
+        scoring = {
+            "r2": "r2",
+            "mae": "neg_mean_absolute_error",
+            "mse": "neg_mean_squared_error",
+        }
+
     try:
-        res = cross_validate(build_pipeline(clone(model), num, cat), X, y, cv=cv, scoring=scoring,
-                             n_jobs=-1, error_score=np.nan)
-        out = {k: float(np.nanmean(res[f"test_{k}"])) if not np.all(np.isnan(res[f"test_{k}"])) else np.nan
-               for k in scoring}
+        res = cross_validate(
+            build_pipeline(clone(model), num, cat),
+            X,
+            y,
+            cv=cv,
+            scoring=scoring,
+            n_jobs=-1,
+            error_score=np.nan,
+        )
+
+        out = {
+            k: (
+                float(np.nanmean(res[f"test_{k}"]))
+                if not np.all(np.isnan(res[f"test_{k}"]))
+                else np.nan
+            )
+            for k in scoring
+        }
+
         out["time"] = float(np.mean(res["fit_time"]))
+
     except Exception:
         out = {k: np.nan for k in scoring}
         out["time"] = np.nan
-    if "r2" in out and not np.isnan(out["r2"]):
-        out["r2"] = max(out["r2"], -1.0)      # a hopeless model should not ruin the table with -1000
+
+    if task == "regression":
+        if not np.isnan(out["mae"]):
+            out["mae"] = -out["mae"]
+
+        if not np.isnan(out["mse"]):
+            out["rmse"] = float(np.sqrt(-out.pop("mse")))
+        else:
+            out.pop("mse")
+            out["rmse"] = np.nan
+
+        if not np.isnan(out["r2"]):
+            out["r2"] = max(out["r2"], -1.0)
+
     return out
+
+
+# def run_cv(name, model, X, y, task, num, cat):
+#     """5-fold cross-validation of one algorithm."""
+#     if name in SLOW_ALGOS:
+#         X, y = _subsample(X, y, SLOW_MAX_ROWS, task)
+
+#     if task == "classification":
+#         cv = StratifiedKFold(N_SPLITS, shuffle=True, random_state=RANDOM_STATE)
+#         scoring = {
+#             "f1": "f1_macro",
+#             "acc": "accuracy",
+#             "precision": "precision_macro",
+#             "recall": "recall_macro",
+#         }
+#     else:
+#         cv = KFold(N_SPLITS, shuffle=True, random_state=RANDOM_STATE)
+#         scoring = {
+#             "r2": "r2",
+#             "mae": "neg_mean_absolute_error",
+#             "mse": "neg_mean_squared_error",
+#         }
+
+#     try:
+#         res = cross_validate(
+#             build_pipeline(clone(model), num, cat),
+#             X,
+#             y,
+#             cv=cv,
+#             scoring=scoring,
+#             n_jobs=-1,
+#             error_score=np.nan,
+#         )
+
+#         out = {
+#             k: (
+#                 float(np.nanmean(res[f"test_{k}"]))
+#                 if not np.all(np.isnan(res[f"test_{k}"]))
+#                 else np.nan
+#             )
+#             for k in scoring
+#         }
+#         out["time"] = float(np.mean(res["fit_time"]))
+
+#     except Exception:
+#         out = {k: np.nan for k in scoring}
+#         out["time"] = np.nan
+
+#     if task == "regression":
+#         if not np.isnan(out["mae"]):
+#             out["mae"] = -out["mae"]
+
+#         if not np.isnan(out["mse"]):
+#             out["rmse"] = float(np.sqrt(-out.pop("mse")))
+#         else:
+#             out.pop("mse")
+#             out["rmse"] = np.nan
+
+#         if not np.isnan(out["r2"]):
+#             out["r2"] = max(out["r2"], -1.0)
+
+#     return out
+
+
+# def run_cv(name, model, X, y, task, num, cat):
+#     """5-fold cross-validation of one algorithm. Returns dict of scores (NaN if it failed)."""
+#     if name in SLOW_ALGOS:
+#         X, y = _subsample(X, y, SLOW_MAX_ROWS, task)
+#     if task == "classification":
+#         cv = StratifiedKFold(N_SPLITS, shuffle=True, random_state=RANDOM_STATE)
+#         scoring = {"f1": "f1_macro", "acc": "accuracy"}
+#     else:
+#         cv = KFold(N_SPLITS, shuffle=True, random_state=RANDOM_STATE)
+#         scoring = {"r2": "r2"}
+#     try:
+#         res = cross_validate(build_pipeline(clone(model), num, cat), X, y, cv=cv, scoring=scoring,
+#                              n_jobs=-1, error_score=np.nan)
+#         out = {k: float(np.nanmean(res[f"test_{k}"])) if not np.all(np.isnan(res[f"test_{k}"])) else np.nan
+#                for k in scoring}
+#         out["time"] = float(np.mean(res["fit_time"]))
+#     except Exception:
+#         out = {k: np.nan for k in scoring}
+#         out["time"] = np.nan
+#     if "r2" in out and not np.isnan(out["r2"]):
+#         out["r2"] = max(out["r2"], -1.0)      # a hopeless model should not ruin the table with -1000
+#     return out
 
 
 def process_dataset(path, task):

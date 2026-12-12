@@ -302,7 +302,7 @@ Noor,29
 
         assert response.status_code == 200
         assert response.headers["content-type"] == "text/csv; charset=utf-8"
-        assert 'filename="cleaned.csv"' in response.headers[
+        assert 'filename="students_cleaned.csv"' in response.headers[
             "content-disposition"
         ]
 

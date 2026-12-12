@@ -22,6 +22,7 @@ from app.services.cleaner import (
     execute_cleaning_plan,
 )
 
+router = APIRouter()
 
 router = APIRouter()
 def save_cleaning_history(
@@ -62,7 +63,6 @@ def save_cleaning_history(
     finally:
         db.close()
 
-
 class ReviewActionsRequest(BaseModel):
     approved_action_ids: list[str] = Field(default_factory=list)
 
@@ -91,6 +91,30 @@ def get_dataset_storage_path(session_id, dataset_id):
             )
 
         return dataset.storage_path
+
+    finally:
+        db.close()
+
+def get_dataset_original_filename(session_id, dataset_id):
+
+    db = SessionLocal()
+
+    try:
+
+        dataset = db.scalar(
+            select(Dataset).where(
+                Dataset.id == dataset_id,
+                Dataset.session_id == session_id
+            )
+        )
+
+        if dataset is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Dataset not found"
+            )
+
+        return dataset.filename
 
     finally:
         db.close()
@@ -1119,14 +1143,22 @@ def download_cleaned_dataset(
             detail="Cleaned dataset not found. Apply cleaning first."
         ) from error
 
+    original_filename = get_dataset_original_filename(
+        session_id,
+        dataset_id
+    )
+
+    dataset_name = original_filename.rsplit(".", 1)[0]
+
     return Response(
         content=file_content,
         media_type="text/csv",
         headers={
-            "Content-Disposition": 'attachment; filename="cleaned.csv"'
+            "Content-Disposition": (
+                f'attachment; filename="{dataset_name}_cleaned.csv"'
+            )
         }
     )
-
 
 # import json
 # import pandas as pd
