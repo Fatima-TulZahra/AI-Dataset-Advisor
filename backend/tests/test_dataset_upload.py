@@ -5,6 +5,8 @@ import pandas as pd
 
 from app.main import app
 from app.services import storage_service
+from app.models import Dataset
+from app.routers import datasets
 
 
 def create_csv(rows=10):
@@ -234,3 +236,124 @@ def test_invalid_excel_sheet(tmp_path, monkeypatch):
         )
 
         assert response.status_code == 400
+
+def test_csv_metadata_saved_in_database(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        storage_service, "STORAGE_DIR", tmp_path
+    )
+
+    with TestClient(app) as client:
+        client.get("/api/session")
+
+        response = client.post(
+            "/api/datasets/upload",
+            files={
+                "file": (
+                    "students.csv",
+                    create_csv().encode(),
+                    "text/csv"
+                )
+            }
+        )
+
+        assert response.status_code == 200
+
+        dataset_id = response.json()["dataset_id"]
+
+        db = datasets.SessionLocal()
+
+        try:
+            dataset = db.get(Dataset, dataset_id)
+
+            assert dataset is not None
+            assert dataset.filename == "students.csv"
+            assert dataset.file_type == "csv"
+            assert dataset.rows == 10
+            assert dataset.columns == 3
+            assert dataset.status == "ready"
+            assert dataset.storage_path is not None
+
+        finally:
+            db.close()
+
+
+def test_list_my_datasets(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        storage_service, "STORAGE_DIR", tmp_path
+    )
+
+    with TestClient(app) as client:
+        client.get("/api/session")
+
+        upload_response = client.post(
+            "/api/datasets/upload",
+            files={
+                "file": (
+                    "students.csv",
+                    create_csv().encode(),
+                    "text/csv"
+                )
+            }
+        )
+
+        assert upload_response.status_code == 200
+
+        dataset_id = upload_response.json()["dataset_id"]
+
+        response = client.get("/api/datasets")
+
+        assert response.status_code == 200
+
+        data = response.json()["datasets"]
+
+        assert len(data) == 1
+        assert data[0]["dataset_id"] == dataset_id
+        assert data[0]["filename"] == "students.csv"
+        assert data[0]["rows"] == 10
+        assert data[0]["columns"] == 3
+        assert data[0]["status"] == "ready"
+
+def test_excel_metadata_updated_after_sheet_selection(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        storage_service, "STORAGE_DIR", tmp_path
+    )
+
+    with TestClient(app) as client:
+        client.get("/api/session")
+
+        upload_response = client.post(
+            "/api/datasets/upload",
+            files={
+                "file": (
+                    "students.xlsx",
+                    create_excel(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+            }
+        )
+
+        assert upload_response.status_code == 200
+
+        dataset_id = upload_response.json()["dataset_id"]
+
+        response = client.post(
+            f"/api/datasets/{dataset_id}/select-sheet",
+            params={"sheet_name": "Marks"}
+        )
+
+        assert response.status_code == 200
+
+        db = datasets.SessionLocal()
+
+        try:
+            dataset = db.get(Dataset, dataset_id)
+
+            assert dataset is not None
+            assert dataset.file_type == "xlsx"
+            assert dataset.selected_sheet == "Marks"
+            assert dataset.rows == 10
+            assert dataset.columns == 3
+            assert dataset.status == "ready"
+
+        finally:
+            db.close()

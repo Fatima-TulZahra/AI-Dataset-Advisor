@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import storage_service
+from app.services import storage_service, session_service
+from app.models import Dataset
 
 def test_successful_dataset_profiling(tmp_path, monkeypatch):
 
@@ -88,16 +89,28 @@ def test_profile_missing_original_file(tmp_path, monkeypatch):
         # Create session
         client.get("/api/session")
 
-        # Create a dataset folder without original.csv
+        session_id = client.cookies.get("session_id")
+
         dataset_id = "123e4567-e89b-12d3-a456-426614174000"
 
-        dataset_path = (
-            storage_service.get_session_path(
-                client.cookies.get("session_id")
-            ) / dataset_id
-        )
+        # Create dataset metadata without uploading original.csv
+        db = session_service.SessionLocal()
 
-        dataset_path.mkdir(parents=True)
+        try:
+            dataset = Dataset(
+                id=dataset_id,
+                session_id=session_id,
+                filename="students.csv",
+                file_type="csv",
+                status="ready",
+                storage_path=f"{session_id}/{dataset_id}"
+            )
+
+            db.add(dataset)
+            db.commit()
+
+        finally:
+            db.close()
 
         # Request profiling
         response = client.get(
@@ -109,7 +122,7 @@ def test_profile_missing_original_file(tmp_path, monkeypatch):
         assert response.json()["detail"] == (
             "Original dataset not found. Please select an Excel sheet first."
         )
-
+        
 def test_user_cannot_access_another_users_dataset(tmp_path, monkeypatch):
 
     monkeypatch.setattr(
