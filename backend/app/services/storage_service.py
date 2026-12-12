@@ -122,3 +122,19 @@ def cleanup_expired_sessions():
             continue
 
     return deleted_count
+
+
+def get_dataset_original_filename(dataset_path):
+    info_path = dataset_path / "info.json"
+
+    try:
+        with open(info_path, "r", encoding="utf-8") as file:
+            info = json.load(file)
+
+        original_name = str(info.get("filename") or "dataset.csv")
+        original_name = original_name.replace("\\", "/")
+
+        return Path(original_name).name
+
+    except (OSError, ValueError, TypeError):
+        return "dataset.csv"

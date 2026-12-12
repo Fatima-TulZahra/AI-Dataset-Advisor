@@ -1,21 +1,174 @@
 import { useEffect, useState } from "react";
+import {
+    BrowserRouter,
+    Navigate,
+    Route,
+    Routes,
+    Outlet,
+    useLocation,
+} from "react-router-dom";
 
-const API = "http://localhost:8000";
+import { AuthProvider } from "./context/AuthContext";
+import ProtectedRoute from "./components/ProtectedRoute";
+
+import Header from "./components/Header";
+import AnalysisWorkflow from "./components/AnalysisWorkflow";
+
+import Landing from "./pages/Landing";
+import Auth from "./pages/Auth";
+import Upload from "./pages/Upload";
+import Overview from "./pages/Overview";
+import AutoClean from "./pages/AutoClean";
+import GuidedCleaning from "./pages/GuidedCleaning";
+import Expert from "./pages/Expert";
+import MyDatasets from "./pages/MyDatasets";
+
+import ModelRecommendations from "./pages/ModelRecommendations";
+
+import { initializeSession } from "./api/datasets";
+
+function BackendSession() {
+    const [status, setStatus] = useState("loading");
+
+    useEffect(() => {
+        let active = true;
+
+        initializeSession()
+            .then(() => {
+                if (active) setStatus("success");
+            })
+            .catch((error) => {
+                console.error("Backend Session Error:", error);
+                if (active) setStatus("error");
+            });
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    if (status === "loading") {
+        return <h2>Connecting to backend...</h2>;
+    }
+
+    if (status === "error") {
+        return <h2>Backend session initialization failed.</h2>;
+    }
+
+    return <Outlet />;
+}
+
+function AppLayout() {
+    return (
+        <>
+            <Header />
+            <Outlet />
+        </>
+    );
+}
+
+function WorkflowLayout() {
+    const location = useLocation();
+    const path = location.pathname;
+
+    let currentStep = 1;
+
+    if (path.includes("/overview")) {
+        currentStep = 2;
+    } else if (
+        path.includes("/clean/auto") ||
+        path.includes("/cleaning/guided")
+    ) {
+        currentStep = 3;
+    } else if (path.includes("/clean/results")) {
+        currentStep = 4;
+    } else if (path.includes("/recommendations")) {
+        currentStep = 5;
+    } else if (path.includes("/download")) {
+        currentStep = 6;
+    }
+
+    return (
+        <>
+            <AnalysisWorkflow currentStep={currentStep} />
+            <Outlet />
+        </>
+    );
+}
+
+function NotFound() {
+    return (
+        <div style={{ padding: 32 }}>
+            <h2>Page not found</h2>
+            <a href="/app/upload">Go to Upload</a>
+        </div>
+    );
+}
 
 export default function App() {
-  const [status, setStatus] = useState("checking...");
+    return (
+        <BrowserRouter>
+            <AuthProvider>
+                <Routes>
+                    {/* Public pages */}
+                    <Route path="/" element={<Landing />} />
+                    <Route path="/login" element={<Auth />} />
+                    <Route path="/register" element={<Auth />} />
 
-  useEffect(() => {
-    fetch(`${API}/api/health`, { credentials: "include" })
-      .then((r) => r.json())
-      .then((d) => setStatus(d.status))
-      .catch(() => setStatus("backend not reachable"));
-  }, []);
+                    {/* Login-protected application */}
+                    <Route element={<ProtectedRoute />}>
+                        <Route element={<BackendSession />}>
+                            <Route element={<AppLayout />}>
+                                <Route
+                                    path="/app"
+                                    element={<Navigate to="/app/upload" replace />}
+                                />
 
-  return (
-    <div style={{ fontFamily: "sans-serif", padding: 24 }}>
-      <h1>AI Dataset Advisor</h1>
-      <p>Backend status: <strong>{status}</strong></p>
-    </div>
-  );
+                                <Route
+                                    path="/app/datasets"
+                                    element={<MyDatasets />}
+                                />
+
+                                {/* Dataset workflow pages */}
+                                <Route element={<WorkflowLayout />}>
+                                    <Route
+                                        path="/app/upload"
+                                        element={<Upload />}
+                                    />
+
+                                    <Route
+                                        path="/app/d/:id/overview"
+                                        element={<Overview />}
+                                    />
+
+                                    <Route
+                                        path="/app/d/:id/clean/auto"
+                                        element={<AutoClean />}
+                                    />
+
+                                    <Route
+                                        path="/app/d/:id/cleaning/guided"
+                                        element={<GuidedCleaning />}
+                                    />
+
+                                    <Route
+                                        path="/app/d/:id/expert"
+                                        element={<Expert />}
+                                    />
+
+                                    <Route
+                                    path="/app/d/:id/models"
+                                    element={<ModelRecommendations />}
+                                    />
+
+                                </Route>
+                            </Route>
+                        </Route>
+                    </Route>
+
+                    <Route path="*" element={<NotFound />} />
+                </Routes>
+            </AuthProvider>
+        </BrowserRouter>
+    );
 }

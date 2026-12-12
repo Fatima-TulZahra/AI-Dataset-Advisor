@@ -1,0 +1,9 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-main, #050b14);
+  color: var(--text-main, #f1f5f9);
+}

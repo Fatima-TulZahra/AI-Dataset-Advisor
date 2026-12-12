@@ -9,3 +9,6 @@ joblib
 scikit-learn
 pytest
 httpx
+
+openai
+reportlab

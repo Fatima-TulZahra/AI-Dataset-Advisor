@@ -1,0 +1,363 @@
+﻿.my-datasets-page {
+    min-height: calc(100vh - 76px);
+    padding: 58px clamp(20px, 6vw, 90px) 80px;
+    color: #f2f7fc;
+    background:
+        radial-gradient(ellipse at 12% 0%, rgba(32, 216, 233, 0.075), transparent 34%),
+        #070d19;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+.datasets-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    max-width: 1250px;
+    margin: 0 auto 48px;
+}
+
+.datasets-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #83a2b8;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.datasets-eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #20d8e9;
+    box-shadow: 0 0 12px rgba(32, 216, 233, 0.7);
+}
+
+.datasets-hero h1 {
+    margin: 17px 0 9px;
+    color: #f2f7fc;
+    font-size: clamp(32px, 4vw, 46px);
+    font-weight: 800;
+    letter-spacing: -1.8px;
+}
+
+.datasets-hero h1 span {
+    color: #20d8e9;
+}
+
+.datasets-hero p,
+.datasets-section-heading p {
+    margin: 0;
+    color: #91a3b9;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.datasets-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 45px;
+    padding: 0 19px;
+    color: #06141d;
+    background: linear-gradient(110deg, #83f4f2, #20d8e9);
+    border: 0;
+    border-radius: 10px;
+    box-shadow: 0 8px 25px rgba(32, 216, 233, 0.13);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.datasets-primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(32, 216, 233, 0.22);
+}
+
+.datasets-primary-btn > span {
+    font-size: 19px;
+    line-height: 1;
+}
+
+.datasets-content {
+    max-width: 1250px;
+    margin: 0 auto;
+}
+
+.datasets-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.datasets-section-heading h2 {
+    margin: 0 0 5px;
+    color: #f2f7fc;
+    font-size: 18px;
+    font-weight: 750;
+}
+
+.datasets-section-heading p {
+    font-size: 12px;
+}
+
+.datasets-count {
+    padding: 8px 12px;
+    color: #83f4f2;
+    background: rgba(32, 216, 233, 0.07);
+    border: 1px solid rgba(32, 216, 233, 0.16);
+    border-radius: 30px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.datasets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 18px;
+}
+
+.dataset-card {
+    min-width: 0;
+    padding: 22px;
+    background: linear-gradient(145deg, rgba(16, 29, 48, 0.96), rgba(10, 21, 36, 0.96));
+    border: 1px solid rgba(160, 190, 220, 0.13);
+    border-radius: 17px;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.dataset-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(32, 216, 233, 0.32);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+}
+
+.dataset-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.dataset-file-icon,
+.empty-icon {
+    display: grid;
+    place-items: center;
+    color: #20d8e9;
+    background: rgba(32, 216, 233, 0.09);
+    border: 1px solid rgba(32, 216, 233, 0.17);
+    border-radius: 12px;
+}
+
+.dataset-file-icon {
+    width: 43px;
+    height: 43px;
+}
+
+.dataset-file-icon svg,
+.empty-icon svg {
+    width: 22px;
+    height: 22px;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dataset-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    border-radius: 30px;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.dataset-status > span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+}
+
+.dataset-status.ready {
+    color: #76e5b4;
+    background: rgba(55, 214, 155, 0.09);
+}
+
+.dataset-status.ready > span {
+    background: #37d69b;
+}
+
+.dataset-status.pending {
+    color: #f4c779;
+    background: rgba(244, 199, 121, 0.09);
+}
+
+.dataset-status.pending > span {
+    background: #f4c779;
+}
+
+.dataset-card h3 {
+    overflow: hidden;
+    margin: 0 0 7px;
+    color: #f2f7fc;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dataset-sheet {
+    margin: 0;
+    color: #83a2b8;
+    font-size: 10px;
+}
+
+.dataset-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 23px 0 19px;
+    padding: 15px 0;
+    border-top: 1px solid rgba(160, 190, 220, 0.1);
+    border-bottom: 1px solid rgba(160, 190, 220, 0.1);
+}
+
+.dataset-stats div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.dataset-stats strong {
+    color: #eaf5fc;
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.dataset-stats span {
+    color: #8195aa;
+    font-size: 10px;
+}
+
+.dataset-open-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 13px;
+    color: #83f4f2;
+    background: rgba(32, 216, 233, 0.07);
+    border: 1px solid rgba(32, 216, 233, 0.16);
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.dataset-open-btn:hover {
+    background: rgba(32, 216, 233, 0.14);
+}
+
+.dataset-open-btn span {
+    font-size: 16px;
+}
+
+.datasets-empty,
+.datasets-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    padding: 40px 20px;
+    text-align: center;
+    background: rgba(16, 29, 48, 0.55);
+    border: 1px solid rgba(160, 190, 220, 0.12);
+    border-radius: 18px;
+}
+
+.empty-icon {
+    width: 65px;
+    height: 65px;
+    margin-bottom: 20px;
+    border-radius: 18px;
+}
+
+.empty-icon svg {
+    width: 29px;
+    height: 29px;
+}
+
+.datasets-empty h3,
+.datasets-state h3 {
+    margin: 0 0 9px;
+    color: #f2f7fc;
+    font-size: 17px;
+}
+
+.datasets-empty p,
+.datasets-state p {
+    max-width: 420px;
+    margin: 0 0 22px;
+    color: #91a3b9;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.datasets-spinner {
+    width: 30px;
+    height: 30px;
+    margin-bottom: 15px;
+    border: 3px solid rgba(32, 216, 233, 0.15);
+    border-top-color: #20d8e9;
+    border-radius: 50%;
+    animation: datasetSpin 0.8s linear infinite;
+}
+
+@keyframes datasetSpin {
+    to { transform: rotate(360deg); }
+}
+
+.datasets-error button {
+    padding: 10px 17px;
+    color: #83f4f2;
+    background: rgba(32, 216, 233, 0.08);
+    border: 1px solid rgba(32, 216, 233, 0.2);
+    border-radius: 8px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+@media (max-width: 650px) {
+    .my-datasets-page {
+        padding: 38px 17px 55px;
+    }
+
+    .datasets-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        margin-bottom: 35px;
+    }
+
+    .datasets-section-heading {
+        align-items: flex-start;
+    }
+
+    .datasets-grid {
+        grid-template-columns: 1fr;
+    }
+}
