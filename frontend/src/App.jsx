@@ -23,6 +23,8 @@ import GuidedCleaning from "./pages/GuidedCleaning";
 import Expert from "./pages/Expert";
 import MyDatasets from "./pages/MyDatasets";
 
+import ModelRecommendations from "./pages/ModelRecommendations";
+
 import { initializeSession } from "./api/datasets";
 
 function BackendSession() {
@@ -153,6 +155,12 @@ export default function App() {
                                         path="/app/d/:id/expert"
                                         element={<Expert />}
                                     />
+
+                                    <Route
+                                    path="/app/d/:id/models"
+                                    element={<ModelRecommendations />}
+                                    />
+
                                 </Route>
                             </Route>
                         </Route>
