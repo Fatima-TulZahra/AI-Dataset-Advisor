@@ -1380,3 +1380,25 @@ input {
         transition-duration: 0.01ms !important;
     }
 }
+.continue-models-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 19px;
+    border: 1px solid #22d3ee;
+    border-radius: 8px;
+    color: #07121f;
+    background: #22d3ee;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 850;
+    font-family: inherit;
+    transition: 0.2s ease;
+}
+
+.continue-models-button:hover {
+    border-color: #69eafa;
+    background: #69eafa;
+    box-shadow: 0 0 20px #22d3ee30;
+    transform: translateY(-2px);
+}

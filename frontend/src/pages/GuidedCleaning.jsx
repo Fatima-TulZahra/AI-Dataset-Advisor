@@ -1175,6 +1175,15 @@ export default function GuidedCleaning() {
                             >
                                 ↓ Download Cleaned Dataset
                             </a>
+
+                            <button
+                                type="button"
+                                className="continue-models-button"
+                                onClick={() => navigate(`/app/d/${id}/models`)}
+                            >
+                                Continue to Model Recommendations →
+                            </button>
+
                         </>
                     )}
 
