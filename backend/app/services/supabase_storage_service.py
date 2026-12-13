@@ -33,25 +33,21 @@ def get_storage_bucket():
 
     return client.storage.from_(SUPABASE_BUCKET)
 
-
 def upload_file(
     storage_path: str,
     file_content: bytes,
     content_type: str
 ):
-    """Upload a file to Supabase Storage."""
-
+    """Upload or overwrite a file in Supabase Storage."""
     bucket = get_storage_bucket()
-
     return bucket.upload(
         path=storage_path,
         file=file_content,
         file_options={
             "content-type": content_type,
-            "upsert": "false"
+            "upsert": "true"
         }
     )
-
 
 def download_file(storage_path: str) -> bytes:
     """Download a file from Supabase Storage."""
