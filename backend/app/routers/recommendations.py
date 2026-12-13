@@ -31,10 +31,17 @@ from fastapi import APIRouter, Depends, HTTPException
 import pandas as pd
 
 from app.dependencies import get_current_session
+
+from app.routers.cleaning import (
+    get_dataset_storage_path,
+    get_dataset_original_filename,
+    read_dataset_file
+)
 from app.services.storage_service import (
     get_dataset_path,
-    get_dataset_original_filename
+    create_dataset_storage
 )
+
 from sklearn.dummy import DummyClassifier, DummyRegressor
 
 
@@ -45,29 +52,17 @@ def get_model_dataset_info(
     dataset_id: str,
     session_id: str = Depends(get_current_session)
 ):
-    dataset_path = get_dataset_path(session_id, dataset_id)
-
-    if dataset_path is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Dataset not found."
-        )
-
-    cleaned_file = dataset_path / "cleaned.csv"
-
-    if not cleaned_file.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Cleaned dataset not found. Please complete Guided Cleaning first."
-        )
+    storage_path = get_dataset_storage_path(session_id, dataset_id)
 
     try:
-        df = pd.read_csv(cleaned_file)
+        df = read_dataset_file(storage_path, "cleaned.csv")
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(
-            status_code=400,
-            detail=f"Could not read cleaned dataset: {str(exc)}"
-        )
+        status_code=400,
+        detail=f"Could not read cleaned dataset: {str(exc)}"
+    ) from exc
 
     return {
         "dataset_id": dataset_id,
@@ -83,8 +78,6 @@ def get_model_dataset_info(
             for column in df.columns
         ]
     }
-
-
 
 
 class RecommendationRequest(BaseModel):
@@ -104,21 +97,14 @@ def recommend_models(
     request: RecommendationRequest,
     session_id: str = Depends(get_current_session)
 ):
-    dataset_path = get_dataset_path(session_id, dataset_id)
 
-    if dataset_path is None:
-        raise HTTPException(status_code=404, detail="Dataset not found.")
-
-    cleaned_file = dataset_path / "cleaned.csv"
-
-    if not cleaned_file.is_file():
-        raise HTTPException(status_code=404, detail="Cleaned dataset not found.")
+    storage_path = get_dataset_storage_path(session_id, dataset_id)
 
     if request.task not in ("classification", "regression"):
         raise HTTPException(status_code=400, detail="Invalid task type.")
 
     try:
-        df = pd.read_csv(cleaned_file)
+        df = read_dataset_file(storage_path, "cleaned.csv")
 
         if request.target_column not in df.columns:
             raise HTTPException(status_code=400, detail="Selected target column not found.")
@@ -167,8 +153,10 @@ def recommend_models(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Recommendation failed: {str(exc)}")
-
+        raise HTTPException(
+        status_code=500,
+        detail=f"Recommendation failed: {str(exc)}"
+    ) from exc
 
 
 @router.post("/datasets/{dataset_id}/models/train")
@@ -177,15 +165,8 @@ def train_recommended_models(
     request: TrainingRequest,
     session_id: str = Depends(get_current_session)
 ):
-    dataset_path = get_dataset_path(session_id, dataset_id)
 
-    if dataset_path is None:
-        raise HTTPException(status_code=404, detail="Dataset not found.")
-
-    cleaned_file = dataset_path / "cleaned.csv"
-
-    if not cleaned_file.is_file():
-        raise HTTPException(status_code=404, detail="Cleaned dataset not found.")
+    storage_path = get_dataset_storage_path(session_id, dataset_id)
 
     if request.task not in ("classification", "regression"):
         raise HTTPException(status_code=400, detail="Invalid task type.")
@@ -197,7 +178,7 @@ def train_recommended_models(
         import experiments
         from sklearn.base import clone
 
-        df = pd.read_csv(cleaned_file)
+        df = read_dataset_file(storage_path, "cleaned.csv")
 
         if request.target_column not in df.columns:
             raise HTTPException(status_code=400, detail="Selected target column not found.")
@@ -306,22 +287,6 @@ def train_recommended_models(
             "is_baseline": True
         })
 
-        # valid_results = [
-        #     item for item in results
-        #     if pd.notna(item["metrics"].get(primary_metric))
-        # ]
-
-        # if not valid_results:
-        #     raise HTTPException(
-        #         status_code=400,
-        #         detail="The selected models could not be evaluated. Check your dataset."
-        #     )
-
-        # best = max(
-        #     valid_results,
-        #     key=lambda item: item["metrics"][primary_metric]
-        # )
-
         valid_results = [
             item for item in results
             if not item["is_baseline"]
@@ -347,7 +312,9 @@ def train_recommended_models(
         )
         best_pipeline.fit(X, y)
 
-        # Save model and evaluation files in this dataset's folder.
+        # Save model and evaluation files in this dataset's folder.        
+        dataset_path = create_dataset_storage(session_id, dataset_id)
+
         export_dir = dataset_path / "model_exports"
         export_dir.mkdir(parents=True, exist_ok=True)
 
@@ -401,7 +368,7 @@ def train_recommended_models(
         # Generate PDF evaluation report.
         pdf_file = export_dir / "evaluation_report.pdf"
 
-        original_filename = get_dataset_original_filename(dataset_path)
+        original_filename = get_dataset_original_filename(session_id, dataset_id)
         dataset_name = Path(original_filename).stem
 
         doc = SimpleDocTemplate(
@@ -452,17 +419,12 @@ def train_recommended_models(
             key.upper() for key in metric_keys
             ]
 
-        # headers = ["Model"] + [
-        #     key.upper()
-        #     for key in results[0]["metrics"].keys()
-        # ]
 
         table_data = [headers]
 
         for item in results:
             row = [item["algorithm"]]
 
-# for value in item["metrics"].values():
 
             for key in metric_keys:
                 value = item["metrics"].get(key)
@@ -498,14 +460,6 @@ def train_recommended_models(
             "report_download_available": True,
         }
 
-        # return {
-        #     "task": request.task,
-        #     "target_column": request.target_column,
-        #     "rows_used": int(len(y)),
-        #     "primary_metric": primary_metric,
-        #     "best_model": best["algorithm"],
-        #     "results": results
-        # }
 
     except HTTPException:
         raise
@@ -533,7 +487,7 @@ def download_best_model(
             detail="Train a model first. No trained model is available."
         )
 
-    original_filename = get_dataset_original_filename(dataset_path)
+    original_filename = get_dataset_original_filename(session_id, dataset_id)
     dataset_name = Path(original_filename).stem
 
     return FileResponse(
@@ -561,7 +515,7 @@ def download_evaluation_report(
             detail="Train models first. No evaluation report is available."
         )
 
-    original_filename = get_dataset_original_filename(dataset_path)
+    original_filename = get_dataset_original_filename(session_id, dataset_id)
     dataset_name = Path(original_filename).stem
 
     return FileResponse(
