@@ -82,7 +82,7 @@ function WorkflowLayout() {
         currentStep = 3;
     } else if (path.includes("/clean/results")) {
         currentStep = 4;
-    } else if (path.includes("/recommendations")) {
+    } else if (path.includes("/recommendations") || path.includes("/models")) {
         currentStep = 5;
     } else if (path.includes("/download")) {
         currentStep = 6;
