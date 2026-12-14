@@ -20,6 +20,9 @@ import Upload from "./pages/Upload";
 import Overview from "./pages/Overview";
 import AutoClean from "./pages/AutoClean";
 import GuidedCleaning from "./pages/GuidedCleaning";
+
+import CleaningResults from "./pages/CleaningResults";
+
 import Expert from "./pages/Expert";
 import MyDatasets from "./pages/MyDatasets";
 
@@ -159,6 +162,11 @@ export default function App() {
                                     <Route
                                     path="/app/d/:id/models"
                                     element={<ModelRecommendations />}
+                                    />
+
+                                    <Route
+                                    path="/app/d/:id/clean/results"
+                                    element={<CleaningResults />}
                                     />
 
                                 </Route>
