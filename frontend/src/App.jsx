@@ -20,8 +20,13 @@ import Upload from "./pages/Upload";
 import Overview from "./pages/Overview";
 import AutoClean from "./pages/AutoClean";
 import GuidedCleaning from "./pages/GuidedCleaning";
+
+import CleaningResults from "./pages/CleaningResults";
+
 import Expert from "./pages/Expert";
 import MyDatasets from "./pages/MyDatasets";
+
+import ModelRecommendations from "./pages/ModelRecommendations";
 
 import { initializeSession } from "./api/datasets";
 
@@ -80,7 +85,7 @@ function WorkflowLayout() {
         currentStep = 3;
     } else if (path.includes("/clean/results")) {
         currentStep = 4;
-    } else if (path.includes("/recommendations")) {
+    } else if (path.includes("/recommendations") || path.includes("/models")) {
         currentStep = 5;
     } else if (path.includes("/download")) {
         currentStep = 6;
@@ -153,6 +158,17 @@ export default function App() {
                                         path="/app/d/:id/expert"
                                         element={<Expert />}
                                     />
+
+                                    <Route
+                                    path="/app/d/:id/models"
+                                    element={<ModelRecommendations />}
+                                    />
+
+                                    <Route
+                                    path="/app/d/:id/clean/results"
+                                    element={<CleaningResults />}
+                                    />
+
                                 </Route>
                             </Route>
                         </Route>

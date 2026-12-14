@@ -1,9 +1,17 @@
 """All limits and thresholds live here (see TRD section 7)."""
+
 from pathlib import Path
+import os
+
+from dotenv import load_dotenv
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 STORAGE_DIR = BASE_DIR.parent / "storage"
+
+# Load environment variables
+load_dotenv(BASE_DIR / ".env")
 
 FRONTEND_ORIGIN = "http://localhost:5173"
 
@@ -20,10 +28,10 @@ RANDOM_STATE = 42
 MODEL_TIME_LIMIT_SEC = 60
 
 # OpenAI Data Expert configuration
-from dotenv import load_dotenv
-import os
-
-load_dotenv(BASE_DIR / ".env")
-
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6.2-sol")
+
+# Supabase configuration
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY")
+SUPABASE_BUCKET = "datasets"

@@ -1168,13 +1168,25 @@ export default function GuidedCleaning() {
                                 </div>
                             </div>
 
-                            <a
-                                className="download-cleaned-button"
-                                href={`/api/datasets/${id}/cleaning/download`}
-                                download="cleaned_dataset.csv"
-                            >
-                                ↓ Download Cleaned Dataset
-                            </a>
+                            <button
+    type="button"
+    className="continue-models-button"
+    onClick={() =>
+        navigate(`/app/d/${id}/clean/results`, {
+            state: {
+                source: "guided",
+                applyResult,
+                preview,
+                acceptedSuggestions,
+                skippedSuggestions: suggestions.filter(
+                    (item) => decisions[suggestionKey(item)] === "skipped"
+                ),
+            },
+        })
+    }
+>
+    See Results →
+</button>
                         </>
                     )}
 
