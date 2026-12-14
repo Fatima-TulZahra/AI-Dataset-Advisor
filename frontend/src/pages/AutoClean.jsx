@@ -1,6 +1,6 @@
 //   Add animation
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
 import {
@@ -9,10 +9,12 @@ import {
     runReviewActions
 } from "../api/datasets";
 
-import "../Styles/AutoClean.css";
+import "../styles/AutoClean.css";
 
 export default function AutoClean() {
     const { id } = useParams();
+
+    const navigate = useNavigate();
 
     const [suggestions, setSuggestions] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -573,14 +575,13 @@ export default function AutoClean() {
 
     // Navigate to result
     const handleSeeResult = () => {
-        setPreviewMode("cleaned");
-
-        document
-            .querySelector(".data-panel")
-            ?.scrollIntoView({
-                behavior: "smooth",
-                block: "center",
-            });
+        navigate(`/app/d/${id}/clean/results`, {
+            state: {
+                source: "auto",
+                cleanResult,
+                reviewResult,
+            },
+        });
     };
 
     return (
@@ -983,9 +984,14 @@ export default function AutoClean() {
                                 type="button"
                                 className="btn-secondary"
                                 onClick={handleSeeResult}
-                                disabled={!finalSnapshot}
+                                disabled={
+                                    !finalSnapshot ||
+                                    isPlaying ||
+                                    reviewPlaying ||
+                                    (reviewCount > 0 && !reviewResult)
+                                }
                             >
-                                See Result →
+                                See Results →
                             </button>
 
                         )}
