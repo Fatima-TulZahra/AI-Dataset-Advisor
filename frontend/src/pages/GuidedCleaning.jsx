@@ -1187,6 +1187,8 @@ export default function GuidedCleaning() {
 >
     See Results →
 </button>
+                        </>
+                    )}
 
                     {applyResult.needs_confirmation?.length > 0 && (
                         <div className="manual-review-list">
