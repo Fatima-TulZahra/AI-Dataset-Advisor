@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
-import FeedbackSection from "../components/FeedbackSection";
 import "../styles/Landing.css";
 
 const features = [
@@ -846,7 +845,6 @@ export default function Landing() {
                         </div>
                     </motion.div>
                 </section>
-                <FeedbackSection />
 
             </main>
 
