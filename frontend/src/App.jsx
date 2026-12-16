@@ -25,10 +25,33 @@ import CleaningResults from "./pages/CleaningResults";
 
 import Expert from "./pages/Expert";
 import MyDatasets from "./pages/MyDatasets";
+import SupportCenter from "./pages/SupportCenter";
 
 import ModelRecommendations from "./pages/ModelRecommendations";
 
 import { initializeSession } from "./api/datasets";
+
+import AdminRoute from "./components/AdminRoute";
+import AdminLayout from "./layouts/AdminLayout";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminDataPage from "./pages/AdminDataPage";
+import AdminHealthPage from "./pages/AdminHealthPage";
+import AdminAuditPage from "./pages/AdminAuditPage";
+import AdminSupportPage from "./pages/AdminSupportPage";
+
+
+
+function ScrollToTop() {
+    const { pathname } = useLocation();
+
+    useEffect(() => {
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+    }, [pathname]);
+
+    return null;
+}
 
 function BackendSession() {
     const [status, setStatus] = useState("loading");
@@ -111,6 +134,7 @@ function NotFound() {
 export default function App() {
     return (
         <BrowserRouter>
+            <ScrollToTop />
             <AuthProvider>
                 <Routes>
                     {/* Public pages */}
@@ -130,6 +154,10 @@ export default function App() {
                                 <Route
                                     path="/app/datasets"
                                     element={<MyDatasets />}
+                                />
+                                <Route
+                                    path="/app/support"
+                                    element={<SupportCenter />}
                                 />
 
                                 {/* Dataset workflow pages */}
@@ -169,6 +197,18 @@ export default function App() {
                                     element={<CleaningResults />}
                                     />
 
+                                </Route>
+                            </Route>
+
+                            <Route element={<AdminRoute />}>
+                                <Route element={<AdminLayout />}>
+                                    <Route path="/admin" element={<AdminDashboard />} />
+                                    <Route path="/admin/users" element={<AdminDataPage />} />
+                                    <Route path="/admin/datasets" element={<AdminDataPage />} />
+                                    <Route path="/admin/usage" element={<AdminDataPage />} />
+                                    <Route path="/admin/health" element={<AdminHealthPage />} />
+                                    <Route path="/admin/audit-logs" element={<AdminAuditPage />} />
+                                    <Route path="/admin/support" element={<AdminSupportPage />} />
                                 </Route>
                             </Route>
                         </Route>

@@ -20,6 +20,10 @@ function getErrorMessage(data, status) {
     return data.detail;
   }
 
+  if (typeof data?.detail?.message === "string") {
+    return data.detail.message;
+  }
+
   // Pydantic validation errors
   if (Array.isArray(data?.detail)) {
     return data.detail
@@ -96,6 +100,7 @@ export async function request(path, { method = "GET", body, form } = {}) {
     const code =
       data?.error?.code ||
       data?.code ||
+      data?.detail?.code ||
       (res.status === 401 ? "UNAUTHORIZED" : "HTTP_ERROR");
 
     const message = getErrorMessage(data, res.status);

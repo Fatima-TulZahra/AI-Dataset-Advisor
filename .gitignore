@@ -18,3 +18,10 @@ storage/*
 .ipynb_checkpoints/
 # OS
 .DS_Store
+
+# Local backups and database snapshots (never push)
+backups/
+*-backup
+*.backup*
+
+*-backup*

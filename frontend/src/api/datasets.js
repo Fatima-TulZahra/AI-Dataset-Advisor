@@ -56,3 +56,5 @@ export const runReviewActions = (id, approvedActionIds) => {
 };
 
 export const listDatasets = () => request("/datasets");
+// Get current user's daily upload usage
+export const getUploadUsage = () => request("/datasets/usage");

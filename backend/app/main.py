@@ -1,10 +1,10 @@
-﻿
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers import session, datasets, profiling, cleaning, auth, advisor
 
-from app.routers import recommendations
+from app.routers import recommendations, admin, support
 
 from app.config import FRONTEND_ORIGIN
 
@@ -26,8 +26,11 @@ app.include_router(cleaning.router, prefix="/api")
 app.include_router(advisor.router, prefix="/api")
 
 app.include_router(recommendations.router, prefix="/api")
+app.include_router(admin.router, prefix="/api")
 
 
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+app.include_router(support.router, prefix="/api")

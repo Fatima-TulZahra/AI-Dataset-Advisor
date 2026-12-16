@@ -1,12 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
     uploadDataset,
     selectExcelSheet,
+    getUploadUsage,
 } from "../api/datasets";
 
 import "../styles/Upload.css";
+
+const saveUploadUsage = (data) => {
+    if (!data) return;
+    try {
+        sessionStorage.setItem("ai_dataset_upload_usage", JSON.stringify(data));
+    } catch {}
+};
 
 export default function Upload() {
     const navigate = useNavigate();
@@ -18,6 +26,42 @@ export default function Upload() {
     const [isExcel, setIsExcel] = useState(false);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
+    const [usage, setUsage] = useState(() => {
+        try {
+            return JSON.parse(sessionStorage.getItem("ai_dataset_upload_usage")) || null;
+        } catch {
+            return null;
+        }
+    });
+
+    useEffect(() => {
+        let active = true;
+        getUploadUsage()
+            .then((data) => {
+                if (active) {
+                    setUsage(data);
+                    saveUploadUsage(data);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    const formatResetTime = (value) => {
+        if (!value) return "5:00 AM PKT";
+        return new Intl.DateTimeFormat("en-PK", {
+            timeZone: "Asia/Karachi",
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true,
+            timeZoneName: "short",
+        }).format(new Date(value));
+    };
 
     // Select CSV or Excel file
     const handleFile = async (selectedFile) => {
@@ -80,11 +124,15 @@ export default function Upload() {
 
         try {
             let id = datasetId;
+            let latestUsage = null;
 
             // Upload CSV
             if (!isExcel) {
                 const response = await uploadDataset(file);
                 id = response.dataset_id;
+                latestUsage = response.usage || await getUploadUsage();
+                setUsage(latestUsage);
+                saveUploadUsage(latestUsage);
             }
 
             // Select Excel sheet
@@ -94,7 +142,10 @@ export default function Upload() {
                     return;
                 }
 
-                await selectExcelSheet(id, selectedSheet);
+                const response = await selectExcelSheet(id, selectedSheet);
+                latestUsage = response.usage || await getUploadUsage();
+                setUsage(latestUsage);
+                saveUploadUsage(latestUsage);
             }
 
             // Validate Dataset ID
@@ -108,11 +159,29 @@ export default function Upload() {
             navigate(`/app/d/${id}/overview`, {
                 state: {
                     filename: file.name,
+                    uploadUsage: latestUsage,
                 },
             });
 
         } catch (error) {
-            setMessage(error.message || "Unable to process dataset.");
+            const detail = error?.extra?.detail;
+            const resetAt = detail?.resets_at;
+
+            setMessage(
+                (error.message || "Unable to process dataset.") +
+                (resetAt ? ` Your limit resets at ${formatResetTime(resetAt)}.` : "")
+            );
+
+            if (error?.code === "daily_upload_limit_reached") {
+                const updatedUsage = {
+                    limit: detail.limit || 3,
+                    used: detail.used || 3,
+                    remaining: 0,
+                    resets_at: resetAt,
+                };
+                setUsage(updatedUsage);
+                saveUploadUsage(updatedUsage);
+            }
 
         } finally {
             setLoading(false);
@@ -146,6 +215,29 @@ export default function Upload() {
                         <p>Nothing is changed or shared.</p>
                     </div>
                 </div>
+
+                {usage && (
+                    <div className="upload-quota">
+                        <div className="quota-top">
+                            <div>
+                                <strong>Daily upload allowance</strong>
+                                <p>{usage.remaining} of {usage.limit} uploads remaining today</p>
+                            </div>
+                            <span className={usage.remaining === 0 ? "quota-count quota-empty" : "quota-count"}>
+                                {usage.remaining}/{usage.limit}
+                            </span>
+                        </div>
+                        <div className="quota-track">
+                            <div
+                                className="quota-progress"
+                                style={{
+                                    width: `${Math.max(0, Math.min(100, (usage.used / usage.limit) * 100))}%`
+                                }}
+                            />
+                        </div>
+                        <small>Resets: {formatResetTime(usage.resets_at)}</small>
+                    </div>
+                )}
 
                 <div
                     className="drop-area"
@@ -212,10 +304,27 @@ export default function Upload() {
                         </div>
                     )}
 
-                    {message && (
-                        <p className="upload-message">
-                            {message}
-                        </p>
+                    {usage?.remaining === 0 ? (
+                        <div className="upload-limit-alert" role="alert">
+                            <div className="limit-alert-icon">!</div>
+                            <div className="limit-alert-content">
+                                <strong>Daily upload limit reached</strong>
+                                <p>
+                                    You've used all {usage.limit} uploads available for today.
+                                    You can upload more files when your daily allowance resets.
+                                </p>
+                                <div className="limit-alert-footer">
+                                    <span className="limit-used-count">
+                                        {usage.used}/{usage.limit} uploads used
+                                    </span>
+                                    <span>
+                                        Resets: {formatResetTime(usage.resets_at)}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    ) : message && (
+                        <p className="upload-message">{message}</p>
                     )}
 
                 </div>
@@ -261,6 +370,7 @@ export default function Upload() {
                         disabled={
                             loading ||
                             !file ||
+                            usage?.remaining === 0 ||
                             (isExcel && (!datasetId || !selectedSheet))
                         }
                     >

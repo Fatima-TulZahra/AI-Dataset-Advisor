@@ -49,7 +49,15 @@ def test_valid_csv_upload(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         response = client.post(
             "/api/datasets/upload",
@@ -76,7 +84,15 @@ def test_invalid_file_extension(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         response = client.post(
             "/api/datasets/upload",
@@ -98,7 +114,15 @@ def test_csv_with_fewer_than_10_rows(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         response = client.post(
             "/api/datasets/upload",
@@ -135,7 +159,15 @@ def test_upload_file_too_large(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         large_content = b"A" * (20 * 1024 * 1024 + 1)
 
@@ -158,7 +190,15 @@ def test_valid_excel_upload(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         response = client.post(
             "/api/datasets/upload",
@@ -185,7 +225,15 @@ def test_select_excel_sheet(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         upload_response = client.post(
             "/api/datasets/upload",
@@ -215,7 +263,15 @@ def test_invalid_excel_sheet(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         upload_response = client.post(
             "/api/datasets/upload",
@@ -243,7 +299,15 @@ def test_csv_metadata_saved_in_database(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         response = client.post(
             "/api/datasets/upload",
@@ -283,7 +347,15 @@ def test_list_my_datasets(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         upload_response = client.post(
             "/api/datasets/upload",
@@ -319,7 +391,15 @@ def test_excel_metadata_updated_after_sheet_selection(tmp_path, monkeypatch):
     )
 
     with TestClient(app) as client:
-        client.get("/api/session")
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Test User",
+                "email": "test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         upload_response = client.post(
             "/api/datasets/upload",
@@ -357,3 +437,97 @@ def test_excel_metadata_updated_after_sheet_selection(tmp_path, monkeypatch):
 
         finally:
             db.close()
+
+
+def test_daily_upload_limit_blocks_fourth_csv(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage_service, "STORAGE_DIR", tmp_path)
+
+    with TestClient(app) as client:
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Quota User",
+                "email": "quota@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
+
+        for number in range(3):
+            response = client.post(
+                "/api/datasets/upload",
+                files={
+                    "file": (
+                        f"students{number}.csv",
+                        create_csv().encode(),
+                        "text/csv"
+                    )
+                }
+            )
+            assert response.status_code == 200
+            assert response.json()["usage"]["remaining"] == 2 - number
+
+        fourth = client.post(
+            "/api/datasets/upload",
+            files={
+                "file": (
+                    "students4.csv",
+                    create_csv().encode(),
+                    "text/csv"
+                )
+            }
+        )
+
+        assert fourth.status_code == 429
+        assert fourth.json()["detail"]["code"] == "daily_upload_limit_reached"
+
+        usage = client.get("/api/datasets/usage")
+        assert usage.status_code == 200
+        assert usage.json()["used"] == 3
+        assert usage.json()["remaining"] == 0
+
+
+def test_excel_upload_counts_only_after_sheet_selection(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage_service, "STORAGE_DIR", tmp_path)
+
+    with TestClient(app) as client:
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Excel Quota User",
+                "email": "excel-quota@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
+
+        upload = client.post(
+            "/api/datasets/upload",
+            files={
+                "file": (
+                    "students.xlsx",
+                    create_excel(),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+            }
+        )
+        assert upload.status_code == 200
+
+        usage_before = client.get("/api/datasets/usage")
+        assert usage_before.status_code == 200
+        assert usage_before.json()["used"] == 0
+
+        dataset_id = upload.json()["dataset_id"]
+        finalized = client.post(
+            f"/api/datasets/{dataset_id}/select-sheet",
+            params={"sheet_name": "Marks"}
+        )
+
+        assert finalized.status_code == 200
+        assert finalized.json()["usage"]["used"] == 1
+        assert finalized.json()["usage"]["remaining"] == 2
+
+        usage_after = client.get("/api/datasets/usage")
+        assert usage_after.status_code == 200
+        assert usage_after.json()["used"] == 1
+        assert usage_after.json()["remaining"] == 2

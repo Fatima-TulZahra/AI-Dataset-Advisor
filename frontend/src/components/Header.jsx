@@ -73,7 +73,12 @@ export default function Header() {
                     }>
                         New Analysis
                     </NavLink>
-                </nav>
+                    <NavLink to="/app/support" className={({ isActive }) =>
+                        `nav-link ${isActive ? "active" : ""}`
+                    }>
+                        Support Center
+                    </NavLink>
+            </nav>
 
                 <div className="header-actions">
                     <div className="workspace-status">

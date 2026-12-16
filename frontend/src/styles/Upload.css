@@ -223,3 +223,123 @@
         gap: 10px;
     }
 }
+
+
+/* Daily upload allowance */
+.upload-quota {
+    margin-bottom: 15px;
+    padding: 18px 20px;
+    background: linear-gradient(120deg, #101d34, #111b35);
+    border: 1px solid #29415f;
+    border-radius: 13px;
+}
+.quota-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+.quota-top strong {
+    font-size: 13px;
+    color: #e5edf8;
+}
+.quota-top p {
+    margin: 6px 0 0;
+    color: #8290a7;
+    font-size: 12px;
+}
+.quota-count {
+    color: #22d3ee;
+    font-size: 19px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.quota-count.quota-empty {
+    color: #f59eae;
+}
+.quota-track {
+    height: 6px;
+    margin: 14px 0 9px;
+    overflow: hidden;
+    background: #263750;
+    border-radius: 10px;
+}
+.quota-progress {
+    height: 100%;
+    background: linear-gradient(90deg, #12c6db, #8b7cf6);
+    border-radius: 10px;
+    transition: width 0.3s ease;
+}
+.upload-quota small {
+    color: #8290a7;
+    font-size: 10px;
+}
+
+
+/* Daily upload limit notice */
+.upload-limit-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 22px;
+    padding: 20px;
+    border: 1px solid rgba(255, 166, 77, 0.35);
+    border-radius: 15px;
+    background: linear-gradient(135deg, rgba(255, 166, 77, 0.12), rgba(255, 105, 105, 0.07));
+    text-align: left;
+}
+
+.limit-alert-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 166, 77, 0.16);
+    color: #ffb15e;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.limit-alert-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.limit-alert-content strong {
+    display: block;
+    color: #ffc078;
+    font-size: 15px;
+    margin-bottom: 7px;
+}
+
+.limit-alert-content p {
+    margin: 0;
+    color: rgba(235, 241, 250, 0.82);
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+.limit-alert-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 13px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    color: rgba(235, 241, 250, 0.7);
+    font-size: 12px;
+}
+
+.limit-used-count {
+    color: #ffbd73;
+    font-weight: 700;
+}
+
+.continue-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.48;
+}

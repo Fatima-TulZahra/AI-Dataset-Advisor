@@ -4,9 +4,17 @@ from app.models import CleaningHistory
 from app.routers import cleaning
 
 def upload_test_dataset(client, csv_data, filename="students.csv"):
-    """Create a session and upload a CSV dataset."""
+    """Register an account and upload a CSV dataset."""
 
-    client.get("/api/session")
+    registration = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Cleaning Test User",
+            "email": "cleaning-test@example.com",
+            "password": "Password123"
+        }
+    )
+    assert registration.status_code == 200
 
     response = client.post(
         "/api/datasets/upload",
