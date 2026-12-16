@@ -31,10 +31,17 @@ class Dataset(Base):
         index=True
     )
 
-    session_id: Mapped[str] = mapped_column(
+    #session_id: Mapped[str] = mapped_column(
+    #     Uuid(as_uuid=False),
+    #     ForeignKey("sessions.id", ondelete="CASCADE"),
+    #     nullable=False,
+    #     index=True
+    # )
+
+    session_id: Mapped[str | None] = mapped_column(
         Uuid(as_uuid=False),
-        ForeignKey("sessions.id", ondelete="CASCADE"),
-        nullable=False,
+        ForeignKey("sessions.id", ondelete="SET NULL"),
+        nullable=True,
         index=True
     )
 

@@ -101,7 +101,7 @@ def isolated_supabase_storage(monkeypatch):
 
     fake_storage = {}
 
-    def fake_upload(storage_path, file_content, content_type):
+    def fake_upload(storage_path, file_content, content_type, upsert=False):
         fake_storage[storage_path] = file_content
         return {"path": storage_path}
 
@@ -139,7 +139,7 @@ def fake_supabase_storage(monkeypatch):
 
     fake_storage = {}
 
-    def fake_upload(storage_path, file_content, content_type):
+    def fake_upload(storage_path, file_content, content_type, upsert=False):
         fake_storage[storage_path] = file_content
         return {"path": storage_path}
 
