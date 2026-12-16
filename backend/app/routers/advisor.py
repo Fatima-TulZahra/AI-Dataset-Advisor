@@ -1,13 +1,17 @@
-﻿
-import re
+﻿import re
+from io import BytesIO
 from typing import Literal
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from app.dependencies import get_current_session
-from app.services.storage_service import get_dataset_path
+from app.database import SessionLocal
+from app.models import Dataset
+
+from app.services import supabase_storage_service
 from app.services.profiler import profile_dataset
 from app.services.cleaner import generate_cleaning_suggestions
 
@@ -519,27 +523,63 @@ def ask_data_expert(
     payload: AdvisorQuestion,
     session_id=Depends(get_current_session)
 ):
-    dataset_path = get_dataset_path(session_id, dataset_id)
-
-    if dataset_path is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Dataset not found."
-        )
-
-    original_file = dataset_path / "original.csv"
-
-    if not original_file.exists():
-        raise HTTPException(
-            status_code=404,
-            detail="Original dataset not found. Please select an Excel sheet first."
-        )
+    db = SessionLocal()
 
     try:
-        dataframe = pd.read_csv(
-            original_file,
-            low_memory=False
+        # 1. Retrieve dataset metadata from PostgreSQL
+        dataset = db.scalar(
+            select(Dataset).where(
+                Dataset.id == dataset_id,
+                Dataset.session_id == session_id
+            )
         )
+
+        if dataset is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Dataset not found."
+            )
+
+        # 2. Check dataset status
+        if dataset.status != "ready":
+            raise HTTPException(
+                status_code=400,
+                detail="Please select an Excel sheet before analyzing the dataset."
+            )
+
+        # 3. Retrieve original CSV from Supabase Storage
+        original_storage_path = (
+            f"{dataset.storage_path}/original.csv"
+        )
+
+        try:
+            csv_content = supabase_storage_service.download_file(
+                original_storage_path
+            )
+
+        except Exception as error:
+            raise HTTPException(
+                status_code=404,
+                detail="Original dataset file not found in storage."
+            ) from error
+
+        # 4. Load CSV into DataFrame
+        try:
+            dataframe = pd.read_csv(
+                BytesIO(csv_content),
+                low_memory=False
+            )
+
+        except (
+            pd.errors.EmptyDataError,
+            pd.errors.ParserError,
+            UnicodeDecodeError,
+            ValueError
+        ) as error:
+            raise HTTPException(
+                status_code=400,
+                detail="Unable to read the original dataset."
+            ) from error
 
         if dataframe.empty or len(dataframe.columns) == 0:
             raise HTTPException(
@@ -547,10 +587,13 @@ def ask_data_expert(
                 detail="The selected dataset is empty."
             )
 
+        # 5. Generate dataset profile
         profile = profile_dataset(dataframe)
 
+        # 6. Generate cleaning suggestions
         suggestions = generate_cleaning_suggestions(dataframe)
 
+        # 7. Generate advisor response
         answer = create_rule_based_answer(
             payload.question.strip(),
             dataframe,
@@ -558,6 +601,7 @@ def ask_data_expert(
             suggestions
         )
 
+        # 8. Return response
         return {
             "answer": answer,
             "dataset_summary": {
@@ -572,15 +616,11 @@ def ask_data_expert(
     except HTTPException:
         raise
 
-    except (
-        pd.errors.EmptyDataError,
-        pd.errors.ParserError,
-        UnicodeDecodeError,
-        OSError,
-        ValueError,
-        TypeError
-    ) as error:
+    except Exception as error:
         raise HTTPException(
-            status_code=400,
-            detail="Unable to analyze this dataset."
+            status_code=500,
+            detail="An error occurred while processing your dataset question."
         ) from error
+
+    finally:
+        db.close()

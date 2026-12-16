@@ -36,7 +36,7 @@ def update_session_activity(session_id):
         if ensure_utc(session.expires_at) <= now:
             db.delete(session)
             db.commit()
-            delete_session_storage(session_id)
+            #delete_session_storage(session_id)
             return False
 
         session.last_active = now

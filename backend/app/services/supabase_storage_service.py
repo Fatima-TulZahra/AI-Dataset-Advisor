@@ -36,7 +36,8 @@ def get_storage_bucket():
 def upload_file(
     storage_path: str,
     file_content: bytes,
-    content_type: str
+    content_type: str,
+    upsert: bool = False
 ):
     """Upload or overwrite a file in Supabase Storage."""
     bucket = get_storage_bucket()
@@ -45,7 +46,8 @@ def upload_file(
         file=file_content,
         file_options={
             "content-type": content_type,
-            "upsert": "true"
+            #"upsert": "true"
+            "upsert": str(upsert).lower()
         }
     )
 

@@ -279,10 +279,18 @@ async def select_excel_sheet(
     db = SessionLocal()
 
     try:
+        session = db.get(Session, session_id)
+
+        if session is None or session.user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="User authentication required"
+            )
+
         dataset = db.scalar(
             select(Dataset).where(
                 Dataset.id == dataset_id,
-                Dataset.session_id == session_id
+                Dataset.user_id == session.user_id
             )
         )
 
@@ -397,9 +405,21 @@ def list_my_datasets(
     db = SessionLocal()
 
     try:
+        # Get the logged-in user's ID from the current session.
+        session = db.get(Session, session_id)
+
+        if session is None or session.user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="User authentication required"
+            )
+
+        user_id = session.user_id
+
+        # Fetch all datasets belonging to this user.
         datasets = db.scalars(
             select(Dataset)
-            .where(Dataset.session_id == session_id)
+            .where(Dataset.user_id == user_id)
             .order_by(Dataset.created_at.desc())
         ).all()
 

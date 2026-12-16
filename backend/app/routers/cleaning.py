@@ -167,10 +167,17 @@ def upload_dataframe(storage_path, filename, dataframe):
 
     file_content = csv_buffer.getvalue().encode("utf-8")
 
+    # Allow overwriting only cleaning output files
+    allow_overwrite = filename in (
+        "auto_cleaned.csv",
+        "cleaned.csv"
+    )
+
     supabase_storage_service.upload_file(
         f"{storage_path}/{filename}",
         file_content,
-        "text/csv"
+        "text/csv",
+        upsert=allow_overwrite
     )
 
 
