@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -18,20 +19,27 @@ export default function Upload() {
     const [isExcel, setIsExcel] = useState(false);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState("");
+    const [messageType, setMessageType] = useState("error");
+    const [isDragging, setIsDragging] = useState(false);
 
     // Select CSV or Excel file
     const handleFile = async (selectedFile) => {
         if (!selectedFile) return;
 
-        const extension = selectedFile.name.split(".").pop().toLowerCase();
+        const extension = selectedFile.name
+            .split(".")
+            .pop()
+            .toLowerCase();
 
         if (!["csv", "xlsx"].includes(extension)) {
             setMessage("Please select a CSV or XLSX file.");
+            setMessageType("error");
             return;
         }
 
         if (selectedFile.size > 20 * 1024 * 1024) {
             setMessage("File size must be less than 20 MB.");
+            setMessageType("error");
             return;
         }
 
@@ -40,6 +48,7 @@ export default function Upload() {
         setSheets([]);
         setSelectedSheet("");
         setMessage("");
+        setMessageType("error");
 
         if (extension === "xlsx") {
             setIsExcel(true);
@@ -48,16 +57,31 @@ export default function Upload() {
             try {
                 const response = await uploadDataset(selectedFile);
 
+                if (!response.dataset_id) {
+                    throw new Error(
+                        "Dataset ID was not returned by the server."
+                    );
+                }
+
                 setDatasetId(response.dataset_id);
                 setSheets(response.sheets || []);
 
                 if (!response.sheets?.length) {
                     setMessage("No Excel sheets found.");
+                    setMessageType("error");
                 }
 
             } catch (error) {
-                setMessage(error.message || "Excel upload failed.");
+                setFile(null);
+                setDatasetId(null);
+                setSheets([]);
+                setSelectedSheet("");
                 setIsExcel(false);
+
+                setMessage(
+                    error.message || "Excel upload failed."
+                );
+                setMessageType("error");
 
             } finally {
                 setLoading(false);
@@ -72,6 +96,7 @@ export default function Upload() {
     const handleContinue = async () => {
         if (!file) {
             setMessage("Please select a file first.");
+            setMessageType("error");
             return;
         }
 
@@ -91,6 +116,7 @@ export default function Upload() {
             else {
                 if (!selectedSheet || !id) {
                     setMessage("Please select an Excel sheet.");
+                    setMessageType("error");
                     return;
                 }
 
@@ -112,7 +138,10 @@ export default function Upload() {
             });
 
         } catch (error) {
-            setMessage(error.message || "Unable to process dataset.");
+            setMessage(
+                error.message || "Unable to process dataset."
+            );
+            setMessageType("error");
 
         } finally {
             setLoading(false);
@@ -148,10 +177,17 @@ export default function Upload() {
                 </div>
 
                 <div
-                    className="drop-area"
-                    onDragOver={(event) => event.preventDefault()}
+                    className={`drop-area ${
+                        isDragging ? "drag-active" : ""
+                    }`}
+                    onDragOver={(event) => {
+                        event.preventDefault();
+                        setIsDragging(true);
+                    }}
+                    onDragLeave={() => setIsDragging(false)}
                     onDrop={(event) => {
                         event.preventDefault();
+                        setIsDragging(false);
                         handleFile(event.dataTransfer.files[0]);
                     }}
                 >
@@ -169,22 +205,30 @@ export default function Upload() {
                             type="file"
                             accept=".csv,.xlsx"
                             hidden
-                            onChange={(event) =>
-                                handleFile(event.target.files[0])
-                            }
+                            disabled={loading}
+                            onChange={(event) => {
+                                handleFile(event.target.files[0]);
+                                event.target.value = "";
+                            }}
                         />
                     </label>
 
                     {file && (
                         <div className="selected-file">
-                            📄 {file.name}
+                            <span>📄</span>
+                            <span>{file.name}</span>
                         </div>
                     )}
 
                     {loading && (
-                        <p className="upload-message">
-                            Processing file...
-                        </p>
+                        <div
+                            className="upload-loading"
+                            role="status"
+                            aria-live="polite"
+                        >
+                            <span className="small-spinner"></span>
+                            <span>Processing file...</span>
+                        </div>
                     )}
 
                     {isExcel && sheets.length > 0 && (
@@ -197,6 +241,7 @@ export default function Upload() {
                                 onChange={(event) =>
                                     setSelectedSheet(event.target.value)
                                 }
+                                disabled={loading}
                             >
                                 <option value="">
                                     Choose a sheet
@@ -213,7 +258,14 @@ export default function Upload() {
                     )}
 
                     {message && (
-                        <p className="upload-message">
+                        <p
+                            className={`upload-message ${
+                                messageType === "error"
+                                    ? "message-error"
+                                    : "message-success"
+                            }`}
+                            role="alert"
+                        >
                             {message}
                         </p>
                     )}
@@ -249,7 +301,7 @@ export default function Upload() {
                     <button
                         className="back-button"
                         type="button"
-                        onClick={() => navigate("/app")}
+                        onClick={() => navigate("/app/datasets")}
                     >
                         ← My datasets
                     </button>
