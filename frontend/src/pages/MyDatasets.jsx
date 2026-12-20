@@ -17,6 +17,7 @@ export default function MyDatasets() {
     const [datasets, setDatasets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
         let active = true;
@@ -39,12 +40,15 @@ export default function MyDatasets() {
             }
         }
 
+        setLoading(true);
+        setError("");
+
         loadDatasets();
 
         return () => {
             active = false;
         };
-    }, []);
+    }, [retryCount]);
 
     return (
         <main className="my-datasets-page">
@@ -87,7 +91,12 @@ export default function MyDatasets() {
                     <div className="datasets-state datasets-error">
                         <h3>Could not load datasets</h3>
                         <p>{error}</p>
-                        <button onClick={() => window.location.reload()}>Try again</button>
+                        <button
+                        type="button"
+                        onClick={() => setRetryCount((prev) => prev + 1)}
+                        >
+                            Try again
+                        </button>
                     </div>
                 )}
 
