@@ -472,6 +472,12 @@
   border: 1px solid rgba(248, 113, 113, 0.3);
 }
 
+.cr-status-badge.reviewed {
+  background: rgba(34, 197, 94, 0.12);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.25);
+}
+
 .cr-audit-desc {
   font-size: 0.82rem;
   color: #E2E8F0;
@@ -776,4 +782,71 @@
   .cr-action-bar {
     padding: 1rem;
   }
+}
+
+.cr-audit-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.cr-audit-desc {
+  overflow-wrap: anywhere;
+}
+
+.cr-audit-index {
+  flex-shrink: 0;
+}
+
+.cr-action-left,
+.cr-action-right {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .cr-audit-row {
+    flex-direction: column;
+  }
+
+  .cr-audit-index {
+    align-self: flex-end;
+  }
+
+  .cr-action-left,
+  .cr-action-right {
+    width: 100%;
+  }
+}
+
+.cr-audit-row {
+  transition:
+    background 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.cr-audit-row:hover {
+  background: rgba(34, 211, 238, 0.08);
+  border-color: rgba(34, 211, 238, 0.35);
+  transform: translateX(5px);
+  box-shadow: 0 4px 18px rgba(34, 211, 238, 0.08);
+}
+
+/* Slightly brighter audit labels */
+.cr-status-badge.auto {
+  color: #8edff0;
+}
+
+.cr-status-badge.review {
+  color: #e8c58c;
+}
+
+.cr-status-badge.guided,
+.cr-status-badge.reviewed {
+  color: #91dcb0;
+}
+
+/* Right-side audit labels */
+.cr-audit-index {
+  color: #91cbd8;
 }
