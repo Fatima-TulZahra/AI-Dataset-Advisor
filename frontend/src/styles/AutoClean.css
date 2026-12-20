@@ -2,18 +2,20 @@
    AUTO CLEAN STUDIO
 ========================================= */
 
-:root {
-    --bg-dark: #0b111a;
-    --panel-bg: #131c2a;
-    --panel-border: #233145;
-    --text-main: #f0f4f8;
-    --text-muted: #8b9bb4;
-    --accent-cyan: #00e5ff;
-    --accent-green: #00ff88;
-    --accent-green-bg: rgba(0, 255, 136, 0.1);
+.autoclean-container {
+    --bg-dark: #0b1424;
+    --panel-bg: #101d30;
+    --panel-border: rgba(160, 190, 220, 0.14);
+    --text-main: #f2f7fc;
+    --text-muted: #9aacc1;
+
+    --accent-cyan: #20d8e9;
+    --accent-green: #38d99a;
+    --accent-green-bg: rgba(56, 217, 154, 0.1);
     --accent-blue: #2b7fff;
-    --imputed-bg: rgba(0, 255, 136, 0.15);
-    --imputed-border: #00ff88;
+
+    --imputed-bg: rgba(56, 217, 154, 0.15);
+    --imputed-border: #38d99a;
 }
 
 .autoclean-container {
@@ -26,12 +28,33 @@
     background: var(--bg-dark);
     box-sizing: border-box;
     animation: autoCleanEnter 0.5s ease both;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    background:
+    radial-gradient(
+        ellipse at 12% 0%,
+        rgba(32, 216, 233, 0.055),
+        transparent 34%
+    ),
+    var(--bg-dark);
 }
 
 .autoclean-container *,
 .autoclean-container *::before,
 .autoclean-container *::after {
     box-sizing: border-box;
+}
+
+
+.autoclean-container button:focus-visible {
+    outline: 2px solid #83f4f2;
+    outline-offset: 3px;
+}
+
+.toggle-btn {
+    transition:
+        color 0.25s ease,
+        background-color 0.25s ease,
+        box-shadow 0.25s ease;
 }
 
 
@@ -93,8 +116,10 @@
     display: flex;
     align-items: center;
     gap: 13px;
+    width: 100%;
+    box-sizing: border-box;
     padding: 15px 18px;
-    margin-bottom: 22px;
+    margin: 22px 0 0;
     border: 1px solid rgba(0, 229, 255, 0.2);
     border-radius: 10px;
     background: rgba(0, 229, 255, 0.05);
@@ -105,6 +130,8 @@
 
 .info-banner p {
     margin: 0;
+    flex: 1;
+    min-width: 0;
 }
 
 .info-icon {
@@ -555,23 +582,33 @@
    DATASET STATISTICS
 ========================================= */
 
+
 .stats-bar {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    align-items: stretch;
     gap: 0;
     margin-bottom: 18px;
-    padding: 14px 10px;
-    border: 1px solid #293648;
+    padding: 16px 10px;
+    border: 1px solid var(--panel-border);
     border-radius: 10px;
     background: #0d1724;
 }
 
 .stat-item {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 7px;
     min-width: 0;
+    text-align: center;
+}
+
+.stat-divider {
+    width: 1px;
+    flex-shrink: 0;
+    background: #293648;
 }
 
 .stat-value {
@@ -587,10 +624,6 @@
     text-align: center;
 }
 
-.stat-divider {
-    width: 1px;
-    background: #293648;
-}
 
 
 /* =========================================
@@ -643,9 +676,17 @@
     background: #0d1724;
 }
 
-.table-container tbody tr:hover {
-    background: rgba(0, 229, 255, 0.045);
+.table-container tbody td {
+    transition:
+        background-color 0.3s ease,
+        color 0.3s ease;
 }
+
+.table-container tbody tr:hover td:not(.changed-cell):not(.added-column-cell):not(.removed-column-cell):not(.missing-cell) {
+    background-color: rgba(32, 216, 233, 0.08) !important;
+    color: #f2f7fc;
+}
+
 
 .table-container::-webkit-scrollbar {
     width: 9px;
@@ -1096,4 +1137,475 @@
     100% {
         background: rgba(255, 60, 60, 0.35);
     }
+}
+
+
+/* Subtle interaction polish */
+
+.step-item {
+    transition:
+        background-color 0.28s ease,
+        border-color 0.28s ease,
+        box-shadow 0.28s ease;
+}
+
+.step-item.waiting:hover {
+    border-color: rgba(32, 216, 233, 0.35);
+    background: rgba(32, 216, 233, 0.045);
+}
+
+.review-action-card {
+    transition:
+        border-color 0.25s ease,
+        background-color 0.25s ease;
+}
+
+.review-action-card:hover {
+    border-color: rgba(32, 216, 233, 0.3);
+    background: #101d30;
+}
+
+/* =========================================
+   IMPROVED CLEANING STEP STATES
+========================================= */
+
+.step-item {
+    min-height: 68px;
+    border-color: rgba(160, 190, 220, 0.14);
+    transition:
+        background 0.25s ease,
+        border-color 0.25s ease,
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.step-item.complete {
+    border-color: rgba(56, 217, 154, 0.4);
+    background: rgba(56, 217, 154, 0.07);
+}
+
+.step-item.complete .step-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+    color: #061521;
+    background: #38d99a;
+    box-shadow: 0 0 12px rgba(56, 217, 154, 0.2);
+}
+
+.step-item.running {
+    border-color: #20d8e9;
+    background: rgba(32, 216, 233, 0.08);
+    box-shadow: 0 0 15px rgba(32, 216, 233, 0.08);
+}
+
+.step-item.waiting {
+    background: rgba(13, 23, 36, 0.7);
+}
+
+.step-status {
+    padding: 6px 10px;
+    border: 1px solid rgba(160, 190, 220, 0.16);
+    border-radius: 20px;
+    background: rgba(160, 190, 220, 0.05);
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.step-item.complete .step-status {
+    color: #38d99a;
+    border-color: rgba(56, 217, 154, 0.35);
+    background: rgba(56, 217, 154, 0.1);
+}
+
+.step-item.running .step-status {
+    color: #20d8e9;
+    border-color: rgba(32, 216, 233, 0.4);
+    background: rgba(32, 216, 233, 0.1);
+}
+
+.step-item.waiting .step-status {
+    color: #9aacc1;
+}
+
+/* =========================================
+   TABLE HOVER AND READABILITY
+========================================= */
+
+.table-container tbody tr {
+    transition: background 0.2s ease;
+}
+
+.table-container tbody tr:hover {
+    background: rgba(32, 216, 233, 0.08) !important;
+}
+
+.table-container tbody tr:hover td {
+    color: #f2f7fc;
+}
+
+.table-container th {
+    color: #c5d7e9;
+    font-size: 11px;
+    letter-spacing: 0.2px;
+}
+
+.table-container td {
+    line-height: 1.6;
+}
+
+/* Keep selected review decision visible after completion */
+
+.review-btn:disabled.selected {
+    opacity: 1;
+    cursor: default;
+}
+
+.review-btn:disabled:not(.selected) {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.review-btn.approve.selected {
+    color: #38d99a;
+    border-color: #38d99a;
+    background: rgba(56, 217, 154, 0.14);
+}
+
+.review-btn.reject.selected {
+    color: #ff8585;
+    border-color: #ff8585;
+    background: rgba(255, 100, 100, 0.12);
+}
+
+/* =========================================
+   LOADING AND ERROR IMPROVEMENTS
+========================================= */
+
+.autoclean-loading {
+    min-height: 180px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    color: var(--accent-cyan);
+}
+
+.autoclean-loading-spinner {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    border: 2px solid rgba(32, 216, 233, 0.2);
+    border-top-color: var(--accent-cyan);
+    border-radius: 50%;
+    animation: autoCleanSpin 0.8s linear infinite;
+}
+
+.autoclean-error-state {
+    max-width: 600px;
+    margin: 70px auto;
+    padding: 28px;
+    border: 1px solid rgba(255, 100, 100, 0.25);
+    border-radius: 14px;
+    background: var(--panel-bg);
+    text-align: center;
+}
+
+.autoclean-error-state h2 {
+    color: var(--text-main);
+    font-size: 19px;
+}
+
+.autoclean-error-state p {
+    color: #ff8585;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 20px;
+}
+
+.autoclean-error-state .btn-secondary {
+    max-width: 180px;
+}
+
+.step-item.complete .step-status {
+    color: #38d99a;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 4px 0;
+    font-weight: 700;
+}
+
+.step-item.complete .step-icon {
+    border-radius: 50%;
+    color: #061521;
+    background: #38d99a;
+    border: none;
+    font-size: 17px;
+    font-weight: 800;
+}
+
+/* Fix spinner alignment inside step circle */
+
+.step-item.running .step-icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    overflow: hidden;
+}
+
+.step-item.running .spinner {
+    display: block;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    border: 2px solid rgba(32, 216, 233, 0.2);
+    border-top-color: #20d8e9;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+/* Keep status inside each cleaning step row */
+
+.step-item {
+    min-width: 0;
+    gap: 8px;
+    overflow: hidden;
+}
+
+.step-icon {
+    flex: 0 0 34px;
+}
+
+.step-content {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.step-status {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 90px;
+    padding: 5px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* Keep issue status inside the row without wrapping */
+
+.step-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.step-content {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.step-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: auto;
+    max-width: none;
+    min-width: max-content;
+    padding: 6px 10px;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    line-height: 1.2;
+}
+
+/* Center spinner inside the step circle */
+
+.step-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    line-height: 1;
+}
+
+.step-item.running .spinner {
+    display: block;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    min-width: 16px;
+    margin: 0;
+    border: 2px solid rgba(32, 216, 233, 0.2);
+    border-top-color: #20d8e9;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+/* Keep cleaned values visibly highlighted in green */
+
+.table-container td.changed-cell {
+    color: #ffffff !important;
+    background: rgba(56, 217, 154, 0.22) !important;
+    box-shadow: inset 0 0 0 1px rgba(56, 217, 154, 0.7);
+}
+
+.table-container td.added-column-cell {
+    background: rgba(56, 217, 154, 0.14) !important;
+    box-shadow: inset 0 0 0 1px rgba(56, 217, 154, 0.4);
+}
+
+.table-container th.added-column {
+    color: #38d99a !important;
+    background: rgba(56, 217, 154, 0.16) !important;
+}
+
+/* =========================================
+   CLEANING STEP ALIGNMENT FIX
+========================================= */
+
+.step-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    width: 100%;
+}
+
+.step-icon {
+    flex: 0 0 31px;
+    width: 31px;
+    height: 31px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    text-align: center;
+}
+
+/* Spinner itself becomes the running icon.
+   No second circle around it. */
+.step-item.running .step-icon {
+    background: transparent;
+    box-shadow: none;
+}
+
+.step-item.running .step-icon .spinner {
+    display: block;
+    flex: 0 0 19px;
+    width: 19px;
+    height: 19px;
+    border: 2px solid rgba(0, 229, 255, 0.2);
+    border-top-color: var(--accent-cyan);
+    border-right-color: var(--accent-cyan);
+    border-radius: 50%;
+    animation: autoCleanSpin 0.8s linear infinite;
+}
+
+.step-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.step-status {
+    flex: 0 0 auto;
+    min-width: max-content;
+    max-width: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    text-align: right;
+    line-height: 1.2;
+    font-size: 10px;
+    margin-left: auto;
+}
+
+/* Keep completed tick centered */
+.step-item.complete .step-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-size: 15px;
+}
+
+/* Make row hover visible but subtle */
+.step-item:hover {
+    border-color: rgba(0, 229, 255, 0.35);
+    background: rgba(0, 229, 255, 0.045);
+}
+
+/* Keep cleaned cells green */
+.table-container td.changed-cell {
+    color: #ffffff !important;
+    background: rgba(0, 255, 136, 0.22) !important;
+    box-shadow: inset 0 0 0 1px rgba(0, 255, 136, 0.55);
+}
+
+/* Prevent status from wrapping on small screens */
+@media (max-width: 420px) {
+    .step-item {
+        gap: 8px;
+        padding: 11px 9px;
+    }
+
+    .step-status {
+        font-size: 9px;
+    }
+
+    .step-content h3 {
+        font-size: 11px;
+    }
+}
+
+/* Keyboard accessibility */
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.review-btn:focus-visible,
+.toggle-btn:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: 3px;
+}
+
+/* Respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+    .step-item,
+    .step-icon .spinner,
+    .table-container td.changed-cell {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* Distinct dataset table headers */
+.table-container table thead th {
+    background: #172b43 !important;
+    color: #eafaff !important;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 16px 18px;
+    border-bottom: 2px solid #20d8e9 !important;
+    border-right: 1px solid rgba(131, 244, 242, 0.12);
+    white-space: nowrap;
+    vertical-align: middle;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+}
+
+.table-container table thead th:last-child {
+    border-right: none;
 }
