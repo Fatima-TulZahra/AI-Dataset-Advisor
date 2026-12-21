@@ -44,6 +44,8 @@ export default function AutoClean() {
     const tableContainerRef = useRef(null);
     const columnRefs = useRef({});
 
+    const [retryCount, setRetryCount] = useState(0);
+
     const reviewActions = suggestions.filter(
         (item) => !item.safe_for_auto
     );
@@ -68,7 +70,7 @@ export default function AutoClean() {
         };
 
         loadSuggestions();
-    }, [id]);
+    }, [id, retryCount]);
 
     // Get automatic cleaning steps
     const steps = useMemo(() => {
@@ -258,6 +260,33 @@ export default function AutoClean() {
         }
     };
 
+    // Start a fresh cleaning run
+    const handleRedoCleaning = () => {
+    if (!cleaningCompleted) return;
+
+    const confirmed = window.confirm(
+        "Redo cleaning from the original dataset? Your current on-screen results will be cleared."
+    );
+
+    if (!confirmed) return;
+
+    setCleanResult(null);
+    setReviewResult(null);
+    setReviewPlaybackResult(null);
+
+    setReviewStepIndex(-1);
+    setReviewPlaying(false);
+    setReviewDecisions({});
+
+    setCurrentStepIndex(-1);
+    setIsPlaying(false);
+
+    setPreviewMode("original");
+    setHideRemovedColumns(false);
+
+    setCleanError("");
+};
+
     // Review decisions
     const handleReviewDecision = (actionId, decision) => {
         setReviewDecisions((previous) => ({
@@ -268,67 +297,55 @@ export default function AutoClean() {
 
     // Apply review decisions with animation
     const handleApplyReview = async () => {
-        try {
-            setReviewing(true);
-            setCleanError("");
+    if (!allDecisionsMade || reviewing || reviewPlaying || cleaningLocked) {
+        return;
+    }
 
-            const approvedActionIds = reviewActions
-                .filter(
-                    (item) => reviewDecisions[item.id] === "approved"
-                )
-                .map((item) => item.id);
+    try {
+        setReviewing(true);
+        setCleanError("");
 
-            const response = await runReviewActions(
-                id,
-                approvedActionIds
-            );
+        setReviewResult(null);
+        setReviewPlaybackResult(null);
+        setReviewStepIndex(-1);
+        setReviewPlaying(false);
 
-            // Reset previous review animation
-            setReviewResult(null);
-            setReviewPlaybackResult(null);
+        const approvedActionIds = reviewActions
+            .filter((item) => reviewDecisions[item.id] === "approved")
+            .map((item) => item.id);
+
+        const response = await runReviewActions(id, approvedActionIds);
+
+        setPreviewMode("cleaned");
+
+        const playbackResponse = {
+            ...response,
+            rows: response.rows_after,
+            columns: response.columns_after,
+            missing_cells: response.missing_cells
+        };
+
+        setReviewPlaybackResult(playbackResponse);
+
+        const responseSteps = Array.isArray(response.steps)
+            ? response.steps
+            : [];
+
+        if (responseSteps.length > 0) {
             setReviewStepIndex(-1);
-            setReviewPlaying(false);
-
-            setPreviewMode("cleaned");
-
-            // Store response for step-by-step playback
-            setReviewPlaybackResult({
-                ...response,
-                rows: response.rows_after,
-                columns: response.columns_after,
-                missing_cells: response.missing_cells
-            });
-
-            const responseSteps = Array.isArray(response.steps)
-                ? response.steps
-                : [];
-
-            if (responseSteps.length > 0) {
-
-                // Start animation from initial auto-cleaned snapshot
-                setReviewStepIndex(-1);
-                setReviewPlaying(true);
-
-            } else {
-
-                // No approved operations to animate
-                setReviewResult({
-                    ...response,
-                    rows: response.rows_after,
-                    columns: response.columns_after,
-                    missing_cells: response.missing_cells
-                });
-
-            }
-
-        } catch (err) {
-            setCleanError(
-                err.message || "Unable to apply review decisions."
-            );
-        } finally {
-            setReviewing(false);
+            setReviewPlaying(true);
+        } else {
+            setReviewResult(playbackResponse);
         }
-    };
+
+    } catch (err) {
+        setCleanError(
+            err.message || "Unable to apply review decisions."
+        );
+    } finally {
+        setReviewing(false);
+    }
+};
 
     // Action labels
     const getAction = (action) => {
@@ -369,26 +386,40 @@ export default function AutoClean() {
     };
 
     // Loading
-    if (loading) {
-        return (
-            <div className="autoclean-container">
-                <div className="autoclean-loading">
-                    Loading cleaning analysis...
-                </div>
+if (loading) {
+    return (
+        <div className="autoclean-container">
+            <div
+                className="autoclean-loading"
+                role="status"
+                aria-live="polite"
+            >
+                <span className="autoclean-loading-spinner" />
+                <span>Loading cleaning analysis...</span>
             </div>
-        );
-    }
+        </div>
+    );
+}
 
-    // Error
-    if (error) {
-        return (
-            <div className="autoclean-container">
-                <div className="autoclean-error">
-                    {error}
-                </div>
+// Error
+if (error) {
+    return (
+        <div className="autoclean-container">
+            <div className="autoclean-error-state" role="alert">
+                <h2>Unable to Load Cleaning Analysis</h2>
+                <p>{error}</p>
+
+                <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setRetryCount((previous) => previous + 1)}
+                >
+                    Try Again
+                </button>
             </div>
-        );
-    }
+        </div>
+    );
+}
 
     // Automatic snapshots
     const initialSnapshot = cleanResult?.initial_snapshot || null;
@@ -419,7 +450,7 @@ export default function AutoClean() {
             ? getSnapshot(reviewSteps[reviewSteps.length - 1])
             : steps.length > 0
                 ? getSnapshot(steps[steps.length - 1])
-                : cleanResult?.final_snapshot || null);
+                : cleanResult?.final_snapshot || initialSnapshot);
 
     // Select snapshot
     const selectedSnapshot =
@@ -447,16 +478,83 @@ export default function AutoClean() {
                 : currentStep?.changes || {}
             : {};
 
-    const changedCells = new Set(
-        (currentChanges.changed_cells || []).map(
-            (cell) => `${String(cell.row_id)}::${cell.column}`
+            // Preserve changed cells from all completed cleaning operations
+    const automaticChangedCells =
+    previewMode === "cleaned"
+        ? steps
+            .slice(
+                0,
+                reviewPlaybackResult
+                    ? steps.length
+                    : Math.max(0, currentStepIndex + 1)
+            )
+            .flatMap((step) =>
+                (step?.changes?.changed_cells || []).map(
+                    (cell) =>
+                        `${String(cell.row_id)}::${cell.column}`
+                )
+            )
+        : [];
+
+// Include changes from review operations
+    const reviewChangedCells =
+    previewMode === "cleaned" && reviewPlaybackResult
+        ? (
+            reviewResult
+                ? reviewSteps
+                : reviewPlaying
+                    ? reviewSteps.slice(0, reviewStepIndex + 1)
+                    : []
+        ).flatMap((step) =>
+            (step?.changes?.changed_cells || []).map(
+                (cell) =>
+                    `${String(cell.row_id)}::${cell.column}`
+            )
         )
-    );
+        : [];
 
-    const addedColumns = new Set(
-        currentChanges.columns_added || []
-    );
+// Combine all changed cells without duplicates
+    const changedCells = new Set([
+    ...automaticChangedCells,
+    ...reviewChangedCells
+]);
 
+
+    // Preserve columns added by all completed automatic steps
+        const automaticAddedColumns =
+        previewMode === "cleaned"
+        ? steps
+            .slice(
+                0,
+                reviewPlaybackResult
+                    ? steps.length
+                    : Math.max(0, currentStepIndex + 1)
+            )
+            .flatMap(
+                (step) => step?.changes?.columns_added || []
+            )
+        : [];
+
+// Include columns added during review operations
+        const reviewAddedColumns =
+        previewMode === "cleaned" && reviewPlaybackResult
+        ? (
+            reviewResult
+                ? reviewSteps
+                : reviewPlaying
+                    ? reviewSteps.slice(0, reviewStepIndex + 1)
+                    : []
+        ).flatMap(
+            (step) => step?.changes?.columns_added || []
+        )
+        : [];
+
+// Combine all added columns
+        const addedColumns = new Set([
+    ...automaticAddedColumns,
+    ...reviewAddedColumns,
+    ...(currentChanges.columns_added || [])
+]);
     const removedColumns = new Set(
         currentChanges.columns_removed || []
     );
@@ -515,6 +613,8 @@ export default function AutoClean() {
     const progress =
         totalSteps > 0
             ? Math.round((completedSteps / totalSteps) * 100)
+            : cleanResult
+            ? 100
             : 0;
 
     // Suggestions summary
@@ -540,6 +640,16 @@ export default function AutoClean() {
         (item) => reviewDecisions[item.id] === "rejected"
     ).length;
 
+    const cleaningCompleted =
+    Boolean(cleanResult) &&
+    !cleaning &&
+    !reviewing &&
+    !isPlaying &&
+    !reviewPlaying &&
+    (reviewCount === 0 || Boolean(reviewResult));
+    
+    const cleaningLocked = cleaningCompleted;
+
     // Step status
     const getStepStatus = (index) => {
         if (index < currentStepIndex) {
@@ -555,22 +665,6 @@ export default function AutoClean() {
         }
 
         return "waiting";
-    };
-
-    const getStepStatusText = (index) => {
-        if (index < currentStepIndex) {
-            return "Completed";
-        }
-
-        if (index === currentStepIndex && isPlaying) {
-            return "Processing...";
-        }
-
-        if (index === currentStepIndex && !isPlaying) {
-            return "Completed";
-        }
-
-        return "Waiting";
     };
 
     // Navigate to result
@@ -600,32 +694,24 @@ export default function AutoClean() {
 
                 <div className="mode-badge">
                     <span className="dot" />
-
-                    {isPlaying
-                        ? "CLEANING IN PROGRESS"
-                        : reviewPlaying
-                            ? "REVIEW ANIMATION IN PROGRESS"
-                            : reviewResult
-                                ? "REVIEW COMPLETED"
-                                : cleanResult
-                                    ? "REVIEW REQUIRED"
-                                    : "AUTO CLEAN MODE"}
+                    {cleaning
+                    ? "PREPARING CLEANING"
+    : reviewing
+        ? "APPLYING REVIEW DECISIONS"
+        : isPlaying
+            ? "CLEANING IN PROGRESS"
+            : reviewPlaying
+                ? "REVIEW ANIMATION IN PROGRESS"
+                : cleaningCompleted
+                    ? "CLEANING COMPLETED"
+                    : cleanResult && reviewCount > 0
+                        ? "REVIEW REQUIRED"
+                        : cleanResult
+                            ? "CLEANING COMPLETED"
+                            : "AUTO CLEAN MODE"}
                 </div>
 
             </header>
-
-            {/* Information Banner */}
-            <div className="info-banner">
-
-                <span className="info-icon">ⓘ</span>
-
-                <p>
-                    Your original dataset will remain unchanged.
-                    You can compare your original and cleaned dataset
-                    using the preview switch.
-                </p>
-
-            </div>
 
             {/* Main Grid */}
             <section className="main-grid">
@@ -689,40 +775,38 @@ export default function AutoClean() {
 
                                 return (
                                     <div
-                                        className={`step-item ${status}`}
-                                        key={step.step ?? index}
+                                    className={`step-item ${status}`}
+                                    key={step.step ?? index}
+                                    aria-current={status === "running" ? "step" : undefined}
                                     >
+                                        <div className="step-icon" aria-hidden="true">
+                                            {status === "complete" ? (
+                                                "✓"
+                                            ) : status === "running" ? (
+                                            <span className="spinner" />
+                                        ) : (
+                                            index + 1)}
+                                            </div>
+                                            <div className="step-content">
+    <h3>{getStepTitle(step, index)}</h3>
 
-                                        <div className="step-icon">
+    {status === "running" && (
+        <p>Cleaning operation in progress...</p>
+    )}
 
-                                            {status === "complete"
-                                                ? "✓"
-                                                : status === "running"
-                                                    ? <span className="spinner" />
-                                                    : index + 1}
+    {status === "waiting" && (
+        <p>Waiting for previous operations</p>
+    )}
+</div>
 
-                                        </div>
-
-                                        <div className="step-content">
-
-                                            <h3>
-                                                {getStepTitle(step, index)}
-                                            </h3>
-
-                                            <p>
-                                                {getStepStatusText(index)}
-                                            </p>
-
-                                        </div>
-
-                                        <span className="step-status">
-                                            {status === "complete"
-                                                ? "Done"
-                                                : status === "running"
-                                                    ? "Running"
-                                                    : "Waiting"}
-                                        </span>
-
+<span className="step-status">
+    {status === "complete"
+        ? "Completed"
+        : status === "running"
+            ? "Running"
+            : "Waiting"}
+</span>
+                                            
                                     </div>
                                 );
                             })
@@ -890,6 +974,7 @@ export default function AutoClean() {
                                                     )
                                                 }
                                                 disabled={
+                                                    cleaningLocked ||
                                                     reviewing ||
                                                     reviewPlaying ||
                                                     !!reviewResult
@@ -909,6 +994,7 @@ export default function AutoClean() {
                                                     )
                                                 }
                                                 disabled={
+                                                    cleaningLocked ||
                                                     reviewing ||
                                                     reviewPlaying ||
                                                     !!reviewResult
@@ -930,6 +1016,7 @@ export default function AutoClean() {
                                     className="btn-primary review-submit-btn"
                                     onClick={handleApplyReview}
                                     disabled={
+                                        cleaningLocked ||
                                         reviewing ||
                                         reviewPlaying ||
                                         !allDecisionsMade
@@ -963,40 +1050,44 @@ export default function AutoClean() {
                     )}
 
                     {/* Action Buttons */}
-                    <div className="action-buttons">
+<div className="action-buttons">
 
-                        {!cleanResult ? (
+    {!cleanResult ? (
+        <button
+            type="button"
+            className="btn-primary"
+            onClick={handleAutoClean}
+            disabled={cleaning || suggestions.length === 0}
+        >
+            {cleaning
+                ? "Preparing Dataset..."
+                : "Run Auto Clean →"}
+        </button>
+    ) : (
+        <>
+        {cleaningCompleted && (
+                <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={handleRedoCleaning}
+                >
+                    ↻ Redo Cleaning
+                </button>
+            )}
+            
+            <button
+                type="button"
+                className="btn-secondary"
+                onClick={handleSeeResult}
+                disabled={!cleaningCompleted || !finalSnapshot}
+            >
+                See Results →
+            </button>
 
-                            <button
-                                type="button"
-                                className="btn-primary"
-                                onClick={handleAutoClean}
-                                disabled={cleaning || suggestions.length === 0}
-                            >
-                                {cleaning
-                                    ? "Preparing Dataset..."
-                                    : "Run Auto Clean →"}
-                            </button>
+        </>
+    )}
 
-                        ) : (
-
-                            <button
-                                type="button"
-                                className="btn-secondary"
-                                onClick={handleSeeResult}
-                                disabled={
-                                    !finalSnapshot ||
-                                    isPlaying ||
-                                    reviewPlaying ||
-                                    (reviewCount > 0 && !reviewResult)
-                                }
-                            >
-                                See Results →
-                            </button>
-
-                        )}
-
-                    </div>
+</div>
 
                     {/* Cleaning Error */}
                     {cleanError && (
@@ -1004,15 +1095,13 @@ export default function AutoClean() {
                             {cleanError}
                         </div>
                     )}
-
-                    {/* Completion Message */}
-                    {cleanResult && !isPlaying && !reviewPlaying && (
+                    {cleaningCompleted && (
 
                         <div className="cleaning-complete">
 
                             <h3>
                                 {reviewResult
-                                    ? "Cleaning and Review Completed!"
+                                    ? "Cleaned Dataset Ready"
                                     : "Automatic Cleaning Completed!"}
                             </h3>
 
@@ -1129,7 +1218,8 @@ export default function AutoClean() {
 
                     {/* Column Changes */}
                     <AnimatePresence>
-                        {columnChanges.length > 0 && (
+                        {columnChanges.length > 0 &&
+                        (reviewPlaying || isPlaying || currentStepIndex < steps.length - 1) && (
 
                             <motion.div
                                 className="column-changes-panel"
@@ -1282,10 +1372,6 @@ export default function AutoClean() {
 
                                                     <AnimatePresence mode="popLayout">
 
-                                                        {/* {previewColumns.map((column) => {
-
-                                                            const value = row[column]; */}
-
                                                         {displayColumns.map((column) => {
 
                                                             const isRemovedColumn = removedColumns.has(column);
@@ -1415,23 +1501,21 @@ export default function AutoClean() {
                     </div>
 
                 </div>
-
             </section>
 
-            {/* Final Notice */}
-            {cleanResult && !isPlaying && !reviewPlaying && (
-
-                <div className="cleaning-notice">
-
-                    Your original dataset remains unchanged.
-                    The cleaned dataset is saved as{" "}
-                    {reviewResult?.cleaned_file ||
-                        cleanResult.cleaned_file ||
-                        "the cleaned dataset"}.
-
-                </div>
-
-            )}
+                {/* Information Banner */}
+            <div className="info-banner" role="status" aria-live="polite">
+                <span className="info-icon">ⓘ</span>
+                <p>
+                    {cleanResult
+            ? `Your original dataset remains unchanged. The cleaned dataset is saved separately as ${
+                reviewResult?.cleaned_file ||
+                cleanResult.cleaned_file ||
+                "cleaned.csv"
+            }.`
+            : "Your original dataset will remain unchanged. You can compare your original and cleaned dataset using the preview switch."}
+    </p>
+</div>
 
         </main>
     );

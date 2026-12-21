@@ -155,6 +155,7 @@ export default function Auth() {
                 authenticatedUser = await login(cleanEmail, password);
             }
 
+            const destination = location.state?.from?.pathname || "/";
             const requestedDestination = location.state?.from?.pathname;
 
             const destination =
@@ -165,6 +166,7 @@ export default function Auth() {
                         : "/app/upload";
 
             navigate(destination, { replace: true });
+
         } catch (err) {
             setError(
                 err.message || "Something went wrong. Please try again."
@@ -420,11 +422,10 @@ export default function Auth() {
                                     />
                                     {confirmPassword && (
                                         <p
-                                            className={`auth-match ${
-                                                password === confirmPassword
-                                                    ? "is-match"
-                                                    : "is-mismatch"
-                                            }`}
+                                            className={`auth-match ${password === confirmPassword
+                                                ? "is-match"
+                                                : "is-mismatch"
+                                                }`}
                                             aria-live="polite"
                                         >
                                             {password === confirmPassword
@@ -461,12 +462,12 @@ export default function Auth() {
                             {isRegister ? (
                                 <>
                                     Already have an account?{" "}
-                                    <Link to="/login">Sign in</Link>
+                                    <Link to="/login" state={location.state}>Sign in</Link>
                                 </>
                             ) : (
                                 <>
                                     New to Dataset Advisor?{" "}
-                                    <Link to="/register">Create an account</Link>
+                                    <Link to="/register" state={location.state}>Create an account</Link>
                                 </>
                             )}
                         </div>

@@ -182,7 +182,23 @@ export default function GuidedCleaning() {
 
     const remaining = suggestions.length - accepted - skipped;
 
+    const skippedSuggestions = useMemo(() => {
+    return suggestions.filter(
+        (item) => decisions[suggestionKey(item)] === "skipped"
+    );
+}, [suggestions, decisions]);
+
+    const cleaningCompleted =
+        Boolean(applyResult?.applied) && !applying;
+    
+    const cleaningLocked =
+        applying || cleaningCompleted;
+
     const applyCleaning = async () => {
+        if (applying || applyResult?.applied) {
+            return;
+        }
+
         if (accepted === 0) {
             setApplyError("Please accept at least one recommendation first.");
             return;
@@ -252,6 +268,31 @@ export default function GuidedCleaning() {
         }
     };
 
+    const handleRedoCleaning = async () => {
+    if (!cleaningCompleted) return;
+
+    const confirmed = window.confirm(
+        "Start a fresh cleaning session? Your current cleaning results will be cleared."
+    );
+
+    if (!confirmed) return;
+
+    setDecisions({});
+    setApplyResult(null);
+    setApplyError("");
+    setPreview(null);
+    setPreviewError("");
+
+    setAnimatedSnapshot(null);
+    setActiveAnimationStep(null);
+    setAnimationProgress(0);
+    setAnimationMessage("");
+
+    setActiveTab("preview");
+
+    await loadSuggestions();
+};
+
     const lastStep = preview?.steps?.length
         ? preview.steps[preview.steps.length - 1]
         : null;
@@ -262,26 +303,6 @@ export default function GuidedCleaning() {
 
     const currentSnapshot =
         animatedSnapshot || preview?.final || null;
-
-    // const changedCells =
-    //     activeStep?.changes?.changed_cells ||
-    //     lastStep?.changes?.changed_cells ||
-    //     [];
-
-    // const changedCellKeys = new Set(
-    //     changedCells.map(
-    //         (cell) => `${cell.row_id}::${cell.column}`
-    //     )
-    // );
-
-    // const removedRowIds = new Set(
-    //     activeStep?.changes?.removed_row_ids ||
-    //     lastStep?.changes?.removed_row_ids ||
-    //     []
-    // );
-
-    // During animation, show the current operation.
-    // Otherwise, show the combined changes from all operations.
 
     const visibleSteps =
         applying && activeStep
@@ -407,14 +428,6 @@ export default function GuidedCleaning() {
 
             <header className="workspace-header">
                 <div className="workspace-heading">
-                    <button
-                        className="guided-back"
-                        onClick={() =>
-                            navigate(`/app/d/${id}/overview`)
-                        }
-                    >
-                        ← Back to Overview
-                    </button>
 
                     <div className="guided-label">
                         DATA QUALITY WORKSPACE
@@ -432,49 +445,14 @@ export default function GuidedCleaning() {
 
                 <div className="workspace-status">
                     <span className="status-dot" />
-                    DATASET CONNECTED
+                    {applying
+                    ? "CLEANING IN PROGRESS"
+                    : cleaningCompleted
+                    ? "CLEANING COMPLETED"
+                    : "DATASET CONNECTED"}
                 </div>
             </header>
 
-            <section className="guided-steps">
-                <div className="step-item completed">
-                    <span>01</span>
-                    <div>
-                        <strong>Upload</strong>
-                        <small>Completed</small>
-                    </div>
-                </div>
-
-                <div className="step-line completed-line" />
-
-                <div className="step-item completed">
-                    <span>02</span>
-                    <div>
-                        <strong>Overview</strong>
-                        <small>Completed</small>
-                    </div>
-                </div>
-
-                <div className="step-line active-line" />
-
-                <div className="step-item current">
-                    <span>03</span>
-                    <div>
-                        <strong>Guided Cleaning</strong>
-                        <small>In progress</small>
-                    </div>
-                </div>
-
-                <div className="step-line" />
-
-                <div className="step-item">
-                    <span>04</span>
-                    <div>
-                        <strong>Results</strong>
-                        <small>Pending</small>
-                    </div>
-                </div>
-            </section>
 
             <section className="guided-summary">
                 <div className="stat-card">
@@ -632,7 +610,8 @@ export default function GuidedCleaning() {
                                                         ? "selected"
                                                         : ""
                                                         }`}
-                                                    disabled={applying}
+                                                    disabled={cleaningLocked}
+                                                    //disabled={applying}
                                                     onClick={() =>
                                                         decide(
                                                             item,
@@ -652,7 +631,7 @@ export default function GuidedCleaning() {
                                                         ? "selected"
                                                         : ""
                                                         }`}
-                                                    disabled={applying}
+                                                    disabled={cleaningLocked}
                                                     onClick={() =>
                                                         decide(
                                                             item,
@@ -708,11 +687,6 @@ export default function GuidedCleaning() {
                             onClick={() => setActiveTab("changes")}
                         >
                             Changes
-                            {/* {lastStep?.changes?.total_changed_cells > 0 && (
-                                <span className="tab-count">
-                                    {lastStep.changes.total_changed_cells}
-                                </span>
-                            )} */}
                             {(
                                 totalChangedCells +
                                 totalRowsRemoved +
@@ -874,22 +848,6 @@ export default function GuidedCleaning() {
                                                                             >
                                                                                 {formatValue(row[column])}
 
-                                                                                {/* {changed && (
-                                                                                    <motion.span
-                                                                                        className="change-indicator"
-                                                                                        initial={{
-                                                                                            opacity: 0,
-                                                                                            scale: 0.7,
-                                                                                        }}
-                                                                                        animate={{
-                                                                                            opacity: 1,
-                                                                                            scale: 1,
-                                                                                        }}
-                                                                                    >
-                                                                                        UPDATED
-                                                                                    </motion.span>
-                                                                                )} */}
-
                                                                                 {changed && (
                                                                                     <motion.span
                                                                                         className="change-indicator"
@@ -929,31 +887,7 @@ export default function GuidedCleaning() {
                         preview &&
                         activeTab === "changes" && (
                             <div className="changes-panel">
-                                {/* <div className="change-stat-grid">
-                                    <div>
-                                        <span>ROWS REMOVED</span>
-                                        <strong>
-                                            {activeStep?.changes?.rows_removed ??
-                                                lastStep?.changes?.rows_removed ?? 0}
-                                        </strong>
-                                    </div>
-
-                                    <div>
-                                        <span>CELLS CHANGED</span>
-                                        <strong>
-                                            {activeStep?.changes?.total_changed_cells ??
-                                                lastStep?.changes?.total_changed_cells ?? 0}
-                                        </strong>
-                                    </div>
-
-                                    <div>
-                                        <span>COLUMNS REMOVED</span>
-                                        <strong>
-                                            {activeStep?.changes?.columns_removed?.length ??
-                                                lastStep?.changes?.columns_removed?.length ?? 0}
-                                        </strong>
-                                    </div>
-                                </div> */}
+                                
 
                                 <div className="change-stat-grid">
                                     <div>
@@ -1026,16 +960,6 @@ export default function GuidedCleaning() {
                                     </div>
                                 ))}
 
-                                {/* {(activeStep?.changes?.removed_row_ids ||
-                                    lastStep?.changes?.removed_row_ids)?.length > 0 && (
-                                        <p className="removed-info">
-                                            Removed row IDs:
-                                            {" "}
-                                            {(activeStep?.changes?.removed_row_ids ||
-                                                lastStep?.changes?.removed_row_ids).join(", ")}
-                                        </p>
-                                    )} */}
-
                                 {removedRowIds.size > 0 && (
                                     <p className="removed-info">
                                         Removed row IDs:
@@ -1043,15 +967,6 @@ export default function GuidedCleaning() {
                                         {Array.from(removedRowIds).join(", ")}
                                     </p>
                                 )}
-
-                                {/* {(activeStep?.changes?.columns_removed ||
-                                    lastStep?.changes?.columns_removed || []).map(
-                                        (column) => (
-                                            <div className="removed-column" key={column}>
-                                                Removed column: {column}
-                                            </div>
-                                        )
-                                    )} */}
 
                                 {removedColumns.map((column) => (
                                     <div className="removed-column" key={column}>
@@ -1100,16 +1015,18 @@ export default function GuidedCleaning() {
                     className="apply-cleaning-button"
                     onClick={applyCleaning}
                     disabled={
-                        applying ||
+                        cleaningLocked ||
                         accepted === 0 ||
                         previewLoading ||
                         !preview
                     }
                 >
                     {applying
-                        ? "Cleaning in progress..."
-                        : "Apply Cleaning →"}
-                </button>
+                    ? "Cleaning in progress..."
+                    : cleaningCompleted
+                    ? "Cleaning Completed ✓"
+                    : "Apply Cleaning →"}
+                    </button>
             </section>
 
             {applyError && (
@@ -1146,47 +1063,36 @@ export default function GuidedCleaning() {
 
                     {applyResult.applied && (
                         <>
-                            <div className="result-stats">
-                                <div>
-                                    <span>ROWS BEFORE</span>
-                                    <strong>{applyResult.rows_before}</strong>
-                                </div>
 
-                                <div>
-                                    <span>ROWS AFTER</span>
-                                    <strong>{applyResult.rows_after}</strong>
-                                </div>
+<div className="result-actions">
+        <button
+        type="button"
+        className="continue-models-button"
+        onClick={handleRedoCleaning}
+        disabled={!cleaningCompleted}
+    >
+        ↻ Redo Cleaning
+    </button>
+    
+    <button
+        className="continue-models-button"
+        disabled={!cleaningCompleted}
+        onClick={() =>
+            navigate(`/app/d/${id}/clean/results`, {
+                state: {
+                    source: "guided",
+                    applyResult,
+                    preview,
+                    acceptedSuggestions,
+                    skippedSuggestions
+                }
+            })
+        }
+    >
+        See Results →
+    </button>
 
-                                <div>
-                                    <span>COLUMNS BEFORE</span>
-                                    <strong>{applyResult.columns_before}</strong>
-                                </div>
-
-                                <div>
-                                    <span>COLUMNS AFTER</span>
-                                    <strong>{applyResult.columns_after}</strong>
-                                </div>
-                            </div>
-
-                            <button
-    type="button"
-    className="continue-models-button"
-    onClick={() =>
-        navigate(`/app/d/${id}/clean/results`, {
-            state: {
-                source: "guided",
-                applyResult,
-                preview,
-                acceptedSuggestions,
-                skippedSuggestions: suggestions.filter(
-                    (item) => decisions[suggestionKey(item)] === "skipped"
-                ),
-            },
-        })
-    }
->
-    See Results →
-</button>
+</div>
                         </>
                     )}
 

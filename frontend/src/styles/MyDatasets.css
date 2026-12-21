@@ -126,19 +126,35 @@
     gap: 18px;
 }
 
+
 .dataset-card {
     min-width: 0;
     padding: 22px;
-    background: linear-gradient(145deg, rgba(16, 29, 48, 0.96), rgba(10, 21, 36, 0.96));
+    background: linear-gradient(
+        145deg,
+        rgba(16, 29, 48, 0.96),
+        rgba(10, 21, 36, 0.96)
+    );
     border: 1px solid rgba(160, 190, 220, 0.13);
     border-radius: 17px;
-    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    transition:
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.32s ease,
+        box-shadow 0.32s ease,
+        background 0.32s ease;
 }
 
 .dataset-card:hover {
     transform: translateY(-4px);
-    border-color: rgba(32, 216, 233, 0.32);
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(
+        145deg,
+        rgba(20, 37, 58, 0.98),
+        rgba(12, 28, 46, 0.98)
+    );
+    border-color: rgba(32, 216, 233, 0.42);
+    box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.22),
+        0 0 16px rgba(32, 216, 233, 0.07);
 }
 
 .dataset-card-top {
@@ -359,5 +375,29 @@
 
     .datasets-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+
+.my-datasets-page button:focus-visible,
+.my-datasets-page a:focus-visible {
+    outline: 2px solid #20d8e9;
+    outline-offset: 3px;
+}
+
+.dataset-open-btn span {
+    transition: transform 0.25s ease;
+}
+
+.dataset-open-btn:hover span {
+    transform: translateX(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .my-datasets-page *,
+    .my-datasets-page *::before,
+    .my-datasets-page *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
     }
 }

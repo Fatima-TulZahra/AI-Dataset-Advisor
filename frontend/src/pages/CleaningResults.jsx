@@ -1,4 +1,4 @@
-
+import { motion } from "framer-motion";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowRight,
@@ -22,15 +22,26 @@ export default function CleaningResults() {
     skippedSuggestions = [],
   } = location.state || {};
 
+ const actionLabels = {
+  drop_duplicates: "Remove duplicate rows",
+  drop_column: "Remove column",
+  drop_columns: "Remove columns",
+  impute_median: "Fill missing values with median",
+  impute_mode: "Fill missing values with mode",
+  normalize_text: "Normalize text",
+  flag_outliers: "Flag potential outliers",
+  convert_numeric: "Convert to numeric",
+  convert_datetime: "Convert to datetime",
+  fill_missing: "Fill missing values",
+  remove_missing: "Remove rows with missing values",
+};
+
   const isAuto = source === "auto";
   const isGuided = source === "guided";
 
   const mode = isAuto
     ? "Auto Cleaning"
     : "Guided Step-by-Step";
-
-  // Dataset name is not currently passed in navigation state.
-  const datasetName = `Dataset ${id}`;
 
   // Get actual before/after statistics.
   const rowsBefore = isAuto
@@ -52,9 +63,10 @@ export default function CleaningResults() {
   const missingBefore = isAuto
     ? cleanResult?.initial_snapshot?.missing_cells
     : preview?.initial?.missing_cells;
+      preview?.initial_snapshot?.missing_cells;
 
   const missingAfter = isAuto
-    ? reviewResult?.missing_cells
+    ? reviewResult?.missing_cells ?? cleanResult?.missing_cells
     : applyResult?.missing_cells;
 
   const formatValue = (value) =>
@@ -66,56 +78,82 @@ export default function CleaningResults() {
   const auditLogs = [];
 
   if (isAuto && cleanResult?.steps) {
-    cleanResult.steps.forEach((step, index) => {
-      const suggestion = step.suggestion || {};
+  cleanResult.steps.forEach((step, index) => {
+    const suggestion = step.suggestion || {};
 
-      auditLogs.push({
-        id: `AUTO-${index + 1}`,
-        type: "auto",
-        status: "Applied",
-        description:
-          suggestion.description ||
-          suggestion.title ||
-          suggestion.action ||
-          step.action ||
-          "Automatic cleaning operation",
-      });
+    const actionKey =
+      suggestion.recommended_action ||
+      suggestion.action ||
+      step.recommended_action ||
+      step.action;
+
+    const actionName =
+      suggestion.description ||
+      suggestion.title ||
+      actionLabels[actionKey] ||
+      step.description ||
+      step.title ||
+      (typeof actionKey === "string" ? actionKey : null) ||
+      "Cleaning operation";
+
+    auditLogs.push({
+      id: `AUTO-${index + 1}`,
+      type: "auto",
+      status: "Applied",
+      description: actionName,
     });
-  }
+  });
+}
 
   if (isAuto && reviewResult?.approved_actions) {
-    reviewResult.approved_actions.forEach((action, index) => {
-      const suggestion = action.suggestion || {};
+  reviewResult.approved_actions.forEach((action, index) => {
+    const suggestion = action.suggestion || {};
 
-      auditLogs.push({
-        id: `REVIEW-${index + 1}`,
-        type: "review",
-        status: "Approved",
-        description:
-          suggestion.description ||
-          suggestion.title ||
-          suggestion.action ||
-          "Approved review operation",
-      });
+    const actionKey =
+      suggestion.recommended_action ||
+      suggestion.action ||
+      action.recommended_action ||
+      action.action;
+
+    const actionName =
+      suggestion.description ||
+      suggestion.title ||
+      action.description ||
+      action.title ||
+      actionLabels[actionKey] ||
+      (typeof actionKey === "string" ? actionKey : null) ||
+      "Approved cleaning operation";
+
+    auditLogs.push({
+      id: `REVIEW-${index + 1}`,
+      type: "review",
+      status: "Approved",
+      description: actionName,
     });
-  }
+  });
+}
 
   if (isGuided && applyResult?.applied_actions) {
-    applyResult.applied_actions.forEach((action, index) => {
-      const suggestion = action.suggestion || {};
+  applyResult.applied_actions.forEach((action, index) => {
+    const suggestion = action.suggestion || {};
 
-      auditLogs.push({
-        id: `GUIDED-${index + 1}`,
-        type: "guided",
-        status: "Applied",
-        description:
-          suggestion.description ||
-          suggestion.title ||
-          suggestion.action ||
-          "Guided cleaning operation",
-      });
+    const actionName =
+      actionLabels[suggestion.recommended_action] ||
+      suggestion.description ||
+      suggestion.title ||
+      suggestion.action ||
+      suggestion.recommended_action ||
+      "Guided cleaning operation";
+
+    auditLogs.push({
+      id: `GUIDED-${index + 1}`,
+      type: "guided",
+      status: "Reviewed & Applied",
+      description: actionName,
+      actionLabel: actionName,
     });
-  }
+  });
+}
 
   const rejectedActions = reviewResult?.rejected_actions || [];
 
@@ -133,32 +171,55 @@ export default function CleaningResults() {
       <div className="cr-glow-top-left" />
       <div className="cr-ring-right" />
 
-      <main className="cr-main">
+      <motion.main
+  className="cr-main"
+  initial={{ opacity: 0, y: 25 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.7, ease: "easeOut" }}
+>
 
         {/* PAGE HEADER */}
-        <div className="cr-header-row">
+        <motion.div
+  className="cr-header-row"
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.5, delay: 0.15 }}
+>
           <div>
             <h1 className="cr-title">
               Cleaning Summary &amp; Results
             </h1>
-
-            <p className="cr-subtitle">
-              Audit log of transformations applied to{" "}
-              <span className="cr-code-inline">
-                {datasetName}
-              </span>
-            </p>
           </div>
 
           <span className="cr-mode-badge">
             Mode: {mode}
           </span>
-        </div>
+        </motion.div>
 
         {/* BEFORE AND AFTER STATISTICS */}
-        <section className="cr-stats-grid">
-
-          <div className="cr-card cr-stat-card">
+        <motion.section
+  className="cr-stats-grid"
+  initial="hidden"
+  animate="visible"
+  variants={{
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.15,
+        delayChildren: 0.25,
+      },
+    },
+  }}
+>
+          <motion.div
+  className="cr-card cr-stat-card"
+  variants={{
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 },
+  }}
+  transition={{ duration: 0.45 }}
+>
             <span className="cr-stat-label">Rows</span>
 
             <div className="cr-stat-comparison">
@@ -174,9 +235,16 @@ export default function CleaningResults() {
                 <strong>{formatValue(rowsAfter)}</strong>
               </div>
             </div>
-          </div>
+          </motion.div>
 
-          <div className="cr-card cr-stat-card">
+          <motion.div
+  className="cr-card cr-stat-card"
+  variants={{
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 },
+  }}
+  transition={{ duration: 0.45 }}
+>
             <span className="cr-stat-label">Columns</span>
 
             <div className="cr-stat-comparison">
@@ -192,7 +260,7 @@ export default function CleaningResults() {
                 <strong>{formatValue(columnsAfter)}</strong>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           <div className="cr-card cr-stat-card">
             <span className="cr-stat-label">Missing Cells</span>
@@ -212,10 +280,15 @@ export default function CleaningResults() {
             </div>
           </div>
 
-        </section>
+        </motion.section>
 
         {/* AUDIT LOG */}
-        <section className="cr-card cr-audit-card">
+        <motion.section
+  className="cr-card cr-audit-card"
+  initial={{ opacity: 0, y: 25 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.6, delay: 0.35 }}
+>
           <div className="cr-audit-header">
             <div>
               <h2 className="cr-section-title">
@@ -233,32 +306,49 @@ export default function CleaningResults() {
             </span>
           </div>
 
-          {auditLogs.length > 0 ? (
-            <div className="cr-audit-list">
-              {auditLogs.map((item) => (
-                <div key={item.id} className="cr-audit-row">
-                  <div className="cr-audit-left">
-                    <span className={`cr-status-badge ${item.type}`}>
-                      {item.status}
-                    </span>
+{auditLogs.length > 0 ? (
+  <div className="cr-audit-list">
+    {auditLogs.map((item, index) => (
+      <motion.div
+        key={item.id}
+        className="cr-audit-row"
+        initial={{ opacity: 0, x: -25 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{
+          duration: 0.5,
+          delay: 0.4 + index * 0.15,
+          ease: "easeOut",
+        }}
+      >
+        <div className="cr-audit-left">
+          <span
+            className={`cr-status-badge ${
+              item.type === "guided" ? "reviewed" : item.type
+            }`}
+          >
+            {item.status}
+          </span>
 
-                    <span className="cr-audit-desc">
-                      {item.description}
-                    </span>
-                  </div>
+          <span className="cr-audit-desc">
+            {item.description}
+          </span>
+        </div>
 
-                  <span className="cr-audit-index">
-                    {item.id}
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="cr-empty-message">
-              No performed operations were returned.
-            </p>
-          )}
-
+        <span className="cr-audit-index">
+          {item.type === "auto"
+            ? "AUTO"
+            : item.type === "review"
+              ? "REVIEW"
+              : "GUIDED"}
+        </span>
+      </motion.div>
+    ))}
+  </div>
+) : (
+  <p className="cr-empty-message">
+    No performed operations were returned.
+  </p>
+)}
           {/* Rejected / skipped actions are separate */}
           {rejectedActions.length > 0 && (
             <div className="cr-skipped-section">
@@ -283,10 +373,15 @@ export default function CleaningResults() {
               ))}
             </div>
           )}
-        </section>
+        </motion.section>
 
         {/* ACTION BAR */}
-        <section className="cr-card cr-action-bar">
+        <motion.section
+  className="cr-card cr-action-bar"
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.5, delay: 0.65 }}
+>
           <div className="cr-action-left">
             <button
               type="button"
@@ -316,7 +411,7 @@ export default function CleaningResults() {
               <ArrowRight size={15} />
             </button>
           </div>
-        </section>
+        </motion.section>
 
         {/* FOOTER */}
         <p className="cr-workspace-note">
@@ -324,7 +419,7 @@ export default function CleaningResults() {
           Your original file remains untouched in your workspace.
         </p>
 
-      </main>
+      </motion.main>
     </div>
   );
 }

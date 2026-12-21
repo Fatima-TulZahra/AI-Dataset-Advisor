@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "../context/AuthContext";
 import "../styles/Landing.css";
 
 const features = [
@@ -328,12 +329,52 @@ function NoticeModal({ type, onClose, onWorkspace }) {
 
 export default function Landing() {
     const navigate = useNavigate();
+    const { user, logout } = useAuth();
+
+    const [accountOpen, setAccountOpen] = useState(false);
+    const [loggingOut, setLoggingOut] = useState(false);
+    const [logoutError, setLogoutError] = useState("");
+
+    const displayName =
+        user?.name ||
+        user?.full_name ||
+        user?.email?.split("@")[0] ||
+        "Account";
+
+    const initials = displayName
+        .split(/[\s._-]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join("");
+
+    const handleLogout = async () => {
+        setLoggingOut(true);
+        setLogoutError("");
+
+        try {
+            await logout();
+            navigate("/", { replace: true });
+        } catch {
+            setLogoutError("Logout failed. Please try again.");
+        } finally {
+            setLoggingOut(false);
+        }
+    };
     const [menuOpen, setMenuOpen] = useState(false);
     const [notice, setNotice] = useState(null);
 
     const openWorkspace = () => {
         setNotice(null);
         navigate("/app/upload");
+    };
+
+    const handleExpertClick = () => {
+        if (user) {
+            setNotice("expert");
+        } else {
+            openWorkspace();
+        }
     };
 
     const goToSection = (section) => {
@@ -383,9 +424,8 @@ export default function Landing() {
                         {navItems.map((item) => (
                             <button
                                 key={item.section}
-                                className={`landing-nav-link ${
-                                    item.section === "home" ? "nav-home" : ""
-                                }`}
+                                className={`landing-nav-link ${item.section === "home" ? "nav-home" : ""
+                                    }`}
                                 onClick={() => goToSection(item.section)}
                             >
                                 {item.label}
@@ -393,7 +433,7 @@ export default function Landing() {
                         ))}
                     </nav>
 
-                    <div className="landing-nav-actions">
+                    {/* <div className="landing-nav-actions">
 
                         <button
                             className="landing-login-btn"
@@ -407,6 +447,83 @@ export default function Landing() {
                         >
                             Sign up <ArrowIcon diagonal />
                         </button>
+                    </div> */}
+                    <div className="landing-nav-actions">
+                        {user ? (
+                            <div className="landing-account-wrapper">
+                                <button
+                                    type="button"
+                                    className={`landing-account-btn ${accountOpen ? "account-open" : ""}`}
+                                    onClick={() => {
+                                        setAccountOpen((previous) => !previous);
+                                        setLogoutError("");
+                                    }}
+                                    aria-expanded={accountOpen}
+                                    aria-label="Open account menu"
+                                >
+                                    <span className="landing-avatar">{initials || "U"}</span>
+
+                                    <span className="landing-account-info">
+                                        <strong>{displayName}</strong>
+                                        <span>Personal workspace</span>
+                                    </span>
+
+                                    <svg className="landing-account-chevron" viewBox="0 0 24 24" fill="none">
+                                        <path d="m7 10 5 5 5-5" />
+                                    </svg>
+                                </button>
+
+                                {accountOpen && (
+                                    <div className="landing-account-dropdown">
+                                        <div className="landing-dropdown-user">
+                                            <span className="landing-avatar landing-dropdown-avatar">
+                                                {initials || "U"}
+                                            </span>
+
+                                            <div>
+                                                <strong>{displayName}</strong>
+                                                <span>{user?.email || "Signed in"}</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="landing-dropdown-divider" />
+
+                                        {logoutError && (
+                                            <p className="landing-logout-error">{logoutError}</p>
+                                        )}
+
+                                        <button
+                                            type="button"
+                                            className="landing-logout-btn"
+                                            onClick={handleLogout}
+                                            disabled={loggingOut}
+                                        >
+                                            <svg viewBox="0 0 24 24" fill="none">
+                                                <path d="M10 17l5-5-5-5m5 5H3" />
+                                                <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                                            </svg>
+                                            {loggingOut ? "Signing out..." : "Sign out"}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <>
+                                <button
+                                    className="landing-login-btn"
+                                    onClick={() => navigate("/login")}
+                                >
+                                    Log in
+                                </button>
+
+                                <button
+                                    className="landing-signup-btn"
+                                    onClick={() => navigate("/register")}
+                                >
+                                    Sign up <ArrowIcon diagonal />
+                                </button>
+                            </>
+                        )}
                     </div>
                 </div>
             </header>
@@ -696,7 +813,7 @@ export default function Landing() {
 
                                 <button
                                     className="landing-about-expert"
-                                    onClick={() => setNotice("expert")}
+                                    onClick={handleExpertClick}
                                 >
                                     Talk to a Data Expert <ArrowIcon diagonal />
                                 </button>
@@ -728,6 +845,7 @@ export default function Landing() {
                         </div>
                     </motion.div>
                 </section>
+
             </main>
 
             <footer className="landing-footer">

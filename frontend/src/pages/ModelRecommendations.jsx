@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { request } from '../api/client';
 import {
   Sparkles,
-  Check,
   BarChart2,
   Play,
   RotateCcw,
@@ -22,34 +21,39 @@ import '../styles/ModelRecommendations.css';
 export default function ModelRecommendations() {
   const [taskTab, setTaskTab] = useState('classification');
   const [suggestedTask, setSuggestedTask] = useState('classification');
-  const [trainingState, setTrainingState] = useState('idle'); // 'idle' | 'training' | 'completed'
-  const [progress, setProgress] = useState(0);
-  const [showBanner, setShowBanner] = useState(true);
+  const [trainingState, setTrainingState] = useState('idle');
   const [trainingResults, setTrainingResults] = useState(null);
-
-  const steps = [
-    { id: 1, label: 'Upload Dataset', status: 'done' },
-    { id: 2, label: 'Select Target & Task', status: 'done' },
-    { id: 3, label: 'Dataset Profiling', status: 'done' },
-    { id: 4, label: 'Cleaning Needed', status: 'done' },
-    { id: 5, label: 'Apply Cleaning', status: 'done' },
-    { id: 6, label: 'View Cleaned', status: 'done' },
-    { id: 7, label: 'Recommendations', status: 'active' },
-  ];
-
+  const [recommendationsLocked, setRecommendationsLocked] = useState(false);
+  const [showBanner, setShowBanner] = useState(true);
+  const navigate = useNavigate();
 
 const { id } = useParams();
 
 const [datasetInfo, setDatasetInfo] = useState(null);
-const cleanedCsvFilename = datasetInfo?.filename
-  ? `${datasetInfo.filename.replace(/\.[^/.]+$/, '')}_cleaned.csv`
-  : 'cleaned_dataset.csv';
 const [targetColumn, setTargetColumn] = useState('');
 const [recommendations, setRecommendations] = useState([]);
+
 const [loadingInfo, setLoadingInfo] = useState(true);
 const [loadingRecommendations, setLoadingRecommendations] = useState(false);
 const [apiError, setApiError] = useState('');
 const [recommendationMessage, setRecommendationMessage] = useState('');
+
+const hasRecommendations = recommendations.length > 0;
+const isTraining = trainingState === 'training';
+const isTrainingCompleted = trainingState === 'completed';
+const isWorkflowBusy = loadingRecommendations || isTraining;
+
+const isConfigurationLocked =
+  loadingInfo || isWorkflowBusy || recommendationsLocked;
+
+const canGetRecommendations =
+  Boolean(targetColumn) && !isConfigurationLocked;
+
+const canTrainModels =
+  recommendationsLocked &&
+  hasRecommendations &&
+  !isTraining &&
+  !isTrainingCompleted;
 
 const getSuggestedTask = (column) => {
   if (!column) return 'classification';
@@ -82,15 +86,14 @@ useEffect(() => {
 
       setDatasetInfo(data);
 
-      if (data.columns?.length) {
-        const defaultTarget = data.columns[data.columns.length - 1];
+      setTargetColumn('');
+setRecommendations([]);
+setRecommendationsLocked(false);
+setTrainingResults(null);
+setTrainingState('idle');
 
-        setTargetColumn(defaultTarget.name);
-
-        const suggested = getSuggestedTask(defaultTarget);
-        setSuggestedTask(suggested);
-        setTaskTab(suggested);
-      }
+setSuggestedTask('classification');
+setTaskTab('classification');
 
     } catch (error) {
       if (active) {
@@ -109,10 +112,7 @@ useEffect(() => {
 }, [id]);
 
 const handleRecommend = async () => {
-  if (!targetColumn) {
-    setApiError('Please select a target column.');
-    return;
-  }
+  if (!targetColumn || recommendationsLocked) return;
 
   try {
     setLoadingRecommendations(true);
@@ -121,9 +121,7 @@ const handleRecommend = async () => {
     setRecommendations([]);
     setTrainingResults(null);
     setTrainingState('idle');
-    setProgress(0);
     setShowBanner(false);
-
 
     const data = await request(`/datasets/${id}/models/recommend`, {
       method: 'POST',
@@ -133,15 +131,38 @@ const handleRecommend = async () => {
       },
     });
 
-    setRecommendations(data.recommendations || []);
+    const receivedRecommendations = data.recommendations || [];
+
+    if (receivedRecommendations.length === 0) {
+      throw new Error('No suitable model recommendations were generated.');
+    }
+
+    setRecommendations(receivedRecommendations);
+
+    // Lock target and task after successful recommendations.
+    setRecommendationsLocked(true);
+
     setRecommendationMessage(
-      `Top ${data.recommendations?.length || 0} recommendations generated using ${data.rows_used} rows.`
+      `Top ${receivedRecommendations.length} recommendations generated using ${data.rows_used} rows.`
     );
+
   } catch (error) {
     setApiError(error.message || 'Model recommendations failed.');
+    setRecommendationsLocked(false);
   } finally {
     setLoadingRecommendations(false);
   }
+};
+
+const handleRedoRecommendations = () => {
+    if (isWorkflowBusy) return;
+  setRecommendations([]);
+  setRecommendationsLocked(false);
+  setRecommendationMessage('');
+  setTrainingResults(null);
+  setTrainingState('idle');
+  setShowBanner(false);
+  setApiError('');
 };
 
   const topAlgorithms = recommendations.map((algo, index) => ({
@@ -149,8 +170,11 @@ const handleRecommend = async () => {
   badge: index === 0 ? 'TOP RECOMMENDED' : 'RECOMMENDED',
   name: algo.algorithm,
   desc: `Selected by the AI meta-model for your ${taskTab} dataset.`,
-  score: Number(algo.predicted_score).toFixed(3),
+  score: Number.isFinite(Number(algo.predicted_score))
+  ? Number(algo.predicted_score).toFixed(3)
+  : 'N/A',
   featured: index === 0,
+  //score: Number(algo.predicted_score).toFixed(3), 
 }));
 
 
@@ -164,12 +188,16 @@ const formatMetric = (value) => {
   return Number(value).toFixed(3);
 };
 
+const getModelLabel = (model) =>
+  model.is_baseline
+    ? 'Baseline (Simple Reference)'
+    : model.algorithm;
+
 const handleTrainModels = async () => {
-  if (trainingState === 'training' || recommendations.length === 0) return;
+  if (!canTrainModels || isTraining) return;
 
   try {
     setTrainingState('training');
-    setProgress(0);
     setShowBanner(false);
     setApiError('');
     setTrainingResults(null);
@@ -183,86 +211,39 @@ const handleTrainModels = async () => {
       },
     });
 
+    if (
+      !Array.isArray(data.results) ||
+      data.results.length === 0 ||
+      !data.best_model ||
+      !data.primary_metric
+    ) {
+      throw new Error(
+        'Training completed, but valid evaluation results were not returned.'
+      );
+    }
+
     setTrainingResults(data);
-    setProgress(100);
     setTrainingState('completed');
     setShowBanner(true);
+
   } catch (error) {
     setTrainingState('idle');
-    setProgress(0);
     setApiError(error.message || 'Model training failed.');
   }
 };
 
-const handleReset = () => {
-  setTrainingState('idle');
-  setProgress(0);
-  setShowBanner(false);
+const handleRedoTraining = () => {
+  if (isTraining) return;
+
   setTrainingResults(null);
+  setTrainingState('idle');
+  setShowBanner(false);
+  setApiError('');
 };
-
-  // const modelsList = [
-  //   { name: 'Random Forest', accuracy: '89%', precision: '88%', recall: '87%', f1: 0.88, isBest: true },
-  //   { name: 'Gradient Boosting', accuracy: '87%', precision: '86%', recall: '85%', f1: 0.85, isBest: false },
-  //   { name: 'Logistic Regression', accuracy: '83%', precision: '82%', recall: '81%', f1: 0.82, isBest: false },
-  //   { name: 'Baseline Model', accuracy: '76%', precision: '75%', recall: '74%', f1: 0.74, isBest: false },
-  // ];
-
-  // const handleTrainModels = () => {
-  //   if (trainingState === 'training') return;
-  //   setTrainingState('training');
-  //   setProgress(0);
-  //   setShowBanner(true);
-
-  //   let current = 0;
-  //   const interval = setInterval(() => {
-  //     current += 20;
-  //     setProgress(current);
-  //     if (current >= 100) {
-  //       clearInterval(interval);
-  //       setTrainingState('completed');
-  //     }
-  //   }, 220);
-  // };
-
-  // const handleReset = () => {
-  //   setTrainingState('idle');
-  //   setProgress(0);
-  // };
 
   return (
     <div className="rec-page">
       <div className="rec-ambient-glow" />
-
-      {/* NAVBAR */}
-      {/* <header className="rec-navbar">
-        <div className="rec-navbar-inner">
-          <div className="rec-brand">
-            <div className="rec-brand-icon">
-              <Sparkles size={16} strokeWidth={2.5} />
-            </div>
-            <span className="rec-brand-title">AI Dataset Advisor</span>
-          </div>
-
-          <nav className="rec-nav-links">
-            <a href="#home" className="rec-nav-link">Home</a>
-            <a href="#dashboard" className="rec-nav-link">Dashboard</a>
-            <a href="#datasets" className="rec-nav-link">My Datasets</a>
-            <a href="#new-analysis" className="rec-nav-link active">New Analysis</a>
-          </nav>
-
-          <div className="rec-nav-right">
-            <span className="rec-quota-pill">
-              <span className="rec-quota-dot" />
-              Free: 2 uploads left
-            </span>
-            <div className="rec-account-pill">
-              <span className="rec-avatar">M</span>
-              <span>Account</span>
-            </div>
-          </div>
-        </div>
-      </header> */}
 
       {/* MAIN CONTENT */}
       <main className="rec-main">
@@ -291,157 +272,219 @@ const handleReset = () => {
           </div>
         </div>
 
-        {/* 7-STEP STEPPER */}
-        <div className="rec-card">
-          <div className="rec-stepper-grid">
-            {steps.map((step, idx) => {
-              const isDone = step.status === 'done';
-              const isActive = step.status === 'active';
-              return (
-                <div key={step.id} className="rec-step-item">
-                  {idx < steps.length - 1 && (
-                    <div className={`rec-step-line ${isDone ? 'done' : ''}`} />
-                  )}
-                  <div className={`rec-step-circle ${isDone ? 'done' : isActive ? 'active' : ''}`}>
-                    {isDone ? <Check size={15} strokeWidth={2.5} /> : step.id}
-                  </div>
-                  <span className={`rec-step-label ${isActive ? 'active' : ''}`}>
-                    {step.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-          <div className="rec-stepper-bar-track">
-            <div className="rec-stepper-bar-fill" />
-          </div>
-        </div>
-
-        {/* TABS */}
-        <div className="rec-tabs">
-          <button
-            className={`rec-tab-btn ${taskTab === 'classification' ? 'active' : ''}`}
-            onClick={() => {
-            setTaskTab('classification');
-            setRecommendations([]);
-
-            setTrainingResults(null);
-            setTrainingState('idle');
-            setProgress(0);
-
-            setRecommendationMessage('');
-            setShowBanner(false);
-          }}
-          >
-            Classification
-          </button>
-          <button
-            className={`rec-tab-btn ${taskTab === 'regression' ? 'active' : ''}`}
-            onClick={() => {
-            setTaskTab('regression');
-            setRecommendations([]);
-
-            setTrainingResults(null);
-            setTrainingState('idle');
-            setProgress(0);
-
-            setRecommendationMessage('');
-            setShowBanner(false);
-          }}
-          >
-            Regression
-          </button>
-        </div>
-
-
 {/* DATASET AND TARGET SELECTION */}
-<div className="rec-card" style={{ marginBottom: '22px' }}>
-  <h2 className="rec-section-heading">Dataset & Target Selection</h2>
+<div className="rec-card rec-target-card">
+  <div className="rec-target-card-heading">
+    <div>
+      <h2 className="rec-section-heading">Dataset & Target Selection</h2>
+      <p className="rec-section-sub">
+        Select the column your machine learning model should predict.
+      </p>
+    </div>
+    <span className="rec-target-step">MODEL CONFIGURATION</span>
+  </div>
 
   {loadingInfo ? (
     <p className="rec-section-sub">Loading cleaned dataset information...</p>
   ) : datasetInfo ? (
     <>
-      <p className="rec-section-sub">
-        Dataset: <strong>{datasetInfo.filename}</strong>
-        {' '} | Rows: <strong>{datasetInfo.rows}</strong>
-        {' '} | Columns: <strong>{datasetInfo.columns_count}</strong>
-      </p>
-
-      <div className="rec-target-selection">
-  <label htmlFor="target-column" className="rec-target-label">
-    Select Target Column
-  </label>
-
-  <p className="rec-section-sub">
-    Choose the column you want your machine learning model to predict.
-  </p>
-
-  <select
-    id="target-column"
-    className="rec-target-select"
-    value={targetColumn}
-    onChange={(event) => {
-      const selected = datasetInfo.columns.find(
-        (column) => column.name === event.target.value
-      );
-
-      setTargetColumn(event.target.value);
-
-      setRecommendations([]);
-
-      setTrainingResults(null);
-      setTrainingState('idle');
-      setProgress(0);
-
-      setRecommendationMessage('');
-
-      if (selected) {
-        const suggested = getSuggestedTask(selected);
-        setSuggestedTask(suggested);
-        setTaskTab(suggested);
-      }
-    }}
-  >
-    {datasetInfo.columns.map((column) => (
-      <option key={column.name} value={column.name}>
-        {column.name} — {column.dtype} — {column.unique_values} unique values
-      </option>
-    ))}
-  </select>
-
-  {(() => {
-    const selected = datasetInfo.columns.find(
-      (column) => column.name === targetColumn
-    );
-
-    return selected ? (
-      <div className="rec-target-details">
-        <span>Selected target: <strong>{selected.name}</strong></span>
-        <span>Data type: <strong>{selected.dtype}</strong></span>
-        <span>Unique values: <strong>{selected.unique_values}</strong></span>
+      <div className="rec-dataset-stats">
+        <div className="rec-dataset-stat">
+          <span>Dataset</span>
+          <strong>{datasetInfo.filename}</strong>
+        </div>
+        <div className="rec-dataset-stat">
+          <span>Total Rows</span>
+          <strong>{datasetInfo.rows}</strong>
+        </div>
+        <div className="rec-dataset-stat">
+          <span>Total Columns</span>
+          <strong>{datasetInfo.columns_count}</strong>
+        </div>
       </div>
-    ) : null;
-  })()}
 
-  <p className="rec-task-suggestion">
-    Suggested task: <strong>{suggestedTask}</strong>
-    {' '} — You can change Classification or Regression above.
-  </p>
-</div>
+      <div className="rec-target-layout">
+        {/* LEFT COLUMN */}
+        <div className="rec-target-panel">
+          <div className="rec-target-panel-heading">
+            <Target size={18} />
+            <h3>Choose Target Column</h3>
+          </div>
 
+          <label htmlFor="target-column" className="rec-target-label">
+            Target column
+          </label>
 
-      <div style={{ marginTop: '18px' }}>
+          <select
+            id="target-column"
+            className="rec-target-select"
+            value={targetColumn}
+            disabled={isWorkflowBusy || hasRecommendations}
+            onChange={(event) => {
+              const selected = datasetInfo.columns.find(
+                (column) => column.name === event.target.value
+              );
+
+              setTargetColumn(event.target.value);
+              setTrainingResults(null);
+              setTrainingState('idle');
+              setRecommendationMessage('');
+              setApiError('');
+
+              if (selected) {
+                const detectedTask = getSuggestedTask(selected);
+                setSuggestedTask(detectedTask);
+                setTaskTab(detectedTask);
+              }
+            }}
+          >
+            <option value="">Choose a target column</option>
+            {datasetInfo.columns.map((column) => (
+              <option key={column.name} value={column.name}>
+                {column.name}
+              </option>
+            ))}
+          </select>
+
+          <p className="rec-target-help">
+            The selected column will be used as the prediction target.
+            Choose a column that contains the outcome you want to predict.
+          </p>
+
+          <div className="rec-target-column-list">
+            <span className="rec-target-list-heading">
+              Available columns
+            </span>
+
+            {datasetInfo.columns.map((column) => (
+              <button
+                type="button"
+                key={column.name}
+                className={`rec-column-option ${
+                  targetColumn === column.name ? 'selected' : ''
+                }`}
+                disabled={isWorkflowBusy || hasRecommendations}
+                onClick={() => {
+                  setTargetColumn(column.name);
+                  const detectedTask = getSuggestedTask(column);
+                  setSuggestedTask(detectedTask);
+                  setTaskTab(detectedTask);
+                  setApiError('');
+                  setRecommendationMessage('');
+                  setTrainingResults(null);
+                  setTrainingState('idle');
+                }}
+              >
+                <span>{column.name}</span>
+                <span>{column.dtype}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN */}
+        <div className="rec-target-panel rec-target-details-panel">
+          <div className="rec-target-panel-heading">
+            <Database size={18} />
+            <h3>Target Column Details</h3>
+          </div>
+
+          {(() => {
+            const selected = datasetInfo.columns.find(
+              (column) => column.name === targetColumn
+            );
+
+            if (!selected) {
+              return (
+                <div className="rec-target-empty">
+                  <Target size={27} />
+                  <strong>No target selected</strong>
+                  <p>
+                    Select a column from the left to view its details here.
+                  </p>
+                </div>
+              );
+            }
+
+            return (
+              <>
+                <div className="rec-selected-column-name">
+                  <span>Selected target</span>
+                  <strong>{selected.name}</strong>
+                </div>
+
+                <div className="rec-target-detail-grid">
+                  <div className="rec-target-detail-item">
+                    <span>Data type</span>
+                    <strong>{selected.dtype}</strong>
+                  </div>
+
+                  <div className="rec-target-detail-item">
+                    <span>Unique values</span>
+                    <strong>{selected.unique_values}</strong>
+                  </div>
+
+                  <div className="rec-target-detail-item">
+                    <span>Missing values</span>
+                    <strong>
+                      {selected.missing_values ?? 'Not provided'}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="rec-target-samples">
+                  <span>Sample values</span>
+                  <div className="rec-sample-list">
+                    {selected.sample_values?.length ? (
+                      selected.sample_values.map((value, index) => (
+                        <span key={`${value}-${index}`}>{value}</span>
+                      ))
+                    ) : (
+                      <span className="rec-no-samples">
+                        Sample values not available
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rec-task-hint">
+                  <span>Suggested task based on column type</span>
+                  <strong>{suggestedTask.toUpperCase()}</strong>
+                  <p>
+                    This task is automatically suggested based on the selected
+                    column's data type and number of unique values.
+                  </p>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+      </div>
+
+      <div className="rec-recommend-actions">
         <button
+          type="button"
           className="rec-btn-primary"
           onClick={handleRecommend}
-          disabled={loadingRecommendations || !targetColumn}
+          disabled={!canGetRecommendations}
         >
           <Sparkles size={14} />
           {loadingRecommendations
             ? 'GENERATING RECOMMENDATIONS...'
             : 'GET AI RECOMMENDATIONS'}
         </button>
+
+        {hasRecommendations && (
+          <button
+            type="button"
+            className="rec-btn-primary rec-redo-button"
+            onClick={handleRedoRecommendations}
+            disabled={isWorkflowBusy}
+          >
+            <RotateCcw size={15} />
+            Change Target & Redo
+          </button>
+        )}
       </div>
     </>
   ) : (
@@ -451,15 +494,11 @@ const handleReset = () => {
   )}
 
   {apiError && (
-    <p style={{ color: '#f87171', marginTop: '12px' }}>
-      {apiError}
-    </p>
+    <p className="rec-inline-error">{apiError}</p>
   )}
 
   {recommendationMessage && (
-    <p style={{ color: '#4adead', marginTop: '12px' }}>
-      {recommendationMessage}
-    </p>
+    <p className="rec-inline-success">{recommendationMessage}</p>
   )}
 </div>
 
@@ -531,91 +570,71 @@ const handleReset = () => {
             </div>
 
             <div className="rec-train-actions">
-              {trainingState === 'completed' && (
-                <button className="rec-btn-reset" onClick={handleReset}>
-                  <RotateCcw size={14} />
-                  Reset
-                </button>
-              )}
-              <button
+              {isTrainingCompleted && (
+                <button
+                type="button"
+                className="rec-btn-primary rec-redo-button"
+                onClick={handleRedoTraining}
+                >
+                  <RotateCcw size={15} />
+                  Redo Model Training
+                  </button>
+                )}
+                
+                <button
+                type="button"
                 className="rec-btn-primary"
                 onClick={handleTrainModels}
-                disabled={
-                  trainingState === 'training' ||
-                  recommendations.length === 0 ||
-                  loadingRecommendations
-                }
-              >
-                <Play size={14} fill="currentColor" />
-                {trainingState === 'idle' && 'TRAIN & COMPARE'}
-                {trainingState === 'training' && 'TRAINING & EVALUATING...'}
-                {trainingState === 'completed' && 'TRAIN AGAIN'}
-              </button>
-            </div>
+                disabled={!canTrainModels}
+                >
+                  <Play size={14} fill="currentColor" />
+                  {isTraining
+                  ? 'TRAINING & EVALUATING...'
+                  : isTrainingCompleted
+                  ? 'TRAINING COMPLETED'
+                  : 'TRAIN & COMPARE'}
+                  </button>
+                  </div>
           </div>
-
-          {/* <div className="rec-models-progress-grid">
-            {modelsList.map((model) => {
-              const pct = trainingState === 'completed' ? 100 : progress;
-              const isDone = trainingState === 'completed';
-              return (
-                <div key={model.name} className="rec-progress-card">
-                  <div className="rec-progress-top">
-                    <span className="rec-progress-name">{model.name}</span>
-                    <span className={`rec-status-pill ${isDone ? 'done' : ''}`}>
-                      {isDone ? 'Completed' : trainingState === 'training' ? 'Running' : 'Pending'}
-                    </span>
-                  </div>
-                  <div className="rec-progress-meta">
-                    <span>Progress</span>
-                    <strong>{pct}%</strong>
-                  </div>
-                  <div className="rec-progress-track">
-                    <div
-                      className={`rec-progress-fill ${isDone ? 'done' : ''}`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div> */}
-
-
 <div className="rec-models-progress-grid">
   {trainingState === 'training' ? (
     <div className="rec-progress-card">
       <div className="rec-progress-top">
-        <span className="rec-progress-name">Model evaluation</span>
-        <span className="rec-status-pill">Running</span>
+        <span className="rec-progress-name">
+          Model evaluation in progress
+        </span>
+        <span className="rec-status-pill">
+          Running
+        </span>
       </div>
+
       <p className="rec-section-sub">
-        Evaluating recommended algorithms with cross-validation. Please wait...
+        Recommended models and baseline are being evaluated.
+        Please wait while cross-validation completes.
       </p>
     </div>
   ) : trainingState === 'completed' ? (
-    modelsList.map((model) => (
-      <div className="rec-progress-card" key={model.algorithm}>
-        <div className="rec-progress-top">
-          <span className="rec-progress-name">{model.algorithm}</span>
-          <span className="rec-status-pill done">Completed</span>
-        </div>
-        <div className="rec-progress-meta">
-          <span>{model.is_baseline ? 'Baseline comparison' : 'Model evaluation'}</span>
-          <strong>100%</strong>
-        </div>
-        <div className="rec-progress-track">
-          <div className="rec-progress-fill done" style={{ width: '100%' }} />
-        </div>
+    <div className="rec-progress-card">
+      <div className="rec-progress-top">
+        <span className="rec-progress-name">
+          Model evaluation
+        </span>
+        <span className="rec-status-pill done">
+          Completed
+        </span>
       </div>
-    ))
+
+      <p className="rec-section-sub">
+        {modelsList.length} models have been evaluated successfully.
+        Performance comparison is available below.
+      </p>
+    </div>
   ) : (
     <p className="rec-section-sub">
-      Generate recommendations first, then click TRAIN &amp; COMPARE.
+      Generate recommendations first, then train and compare the models.
     </p>
   )}
 </div>
-
         </section>
 
         {/* EXPANDED RESULTS (PAGE 2) */}
@@ -659,13 +678,6 @@ const handleReset = () => {
             )?.metrics?.[trainingResults.primary_metric]
             )}
           </span>
-          {/* <span className="rec-winner-score-val">
-            {Number(
-              modelsList.find(
-                (item) => item.algorithm === trainingResults.best_model
-              )?.metrics?.[trainingResults.primary_metric]
-            ).toFixed(3)}
-          </span> */}
         </div>
       </div>
     </section>
@@ -704,18 +716,14 @@ const handleReset = () => {
                 const metrics = model.metrics || {};
                 const isBest = model.algorithm === trainingResults.best_model;
 
-                // const formatMetric = (value) =>
-                //   Number.isFinite(Number(value))
-                //     ? Number(value).toFixed(3)
-                //     : 'N/A';
-
                 return (
                   <tr
                     key={model.algorithm}
                     className={isBest ? 'best-row' : ''}
                   >
                     <td className="model-cell">
-                      {model.algorithm}
+                      {/* {model.algorithm} */}
+                      {getModelLabel(model)}
                       {model.is_baseline && (
                         <span className="rec-best-tag">BASELINE</span>
                       )}
@@ -774,11 +782,6 @@ const handleReset = () => {
 
             const metric = valid ? Number(rawMetric) : 0;
 
-            // const metric = Number(
-            //   model.metrics?.[trainingResults.primary_metric]
-            // );
-            // const valid = Number.isFinite(metric);
-
             const width = valid
               ? Math.max(0, Math.min(100, metric * 100))
               : 0;
@@ -786,7 +789,7 @@ const handleReset = () => {
             return (
               <div key={model.algorithm}>
                 <div className="rec-bar-label-row">
-                  <span>{model.algorithm}</span>
+                  <span>{getModelLabel(model)}</span>
                   <strong>{valid ? metric.toFixed(3) : 'N/A'}</strong>
                 </div>
                 <div className="rec-bar-track">
@@ -808,305 +811,42 @@ const handleReset = () => {
       </div>
     </div>
 
-    {/* DOWNLOADS */}
-    <section className="rec-card">
-      <h3 className="rec-section-heading">Download Your Results</h3>
-      <p className="rec-section-sub">
-  Download your cleaned dataset, best trained model, and model evaluation report.
-</p>
+    <div className="rec-next-action">
+  <button
+    type="button"
+    className="rec-btn-primary"
+    onClick={() => {
+  console.log("Top algorithms:", topAlgorithms);
+  console.log("First algorithm:", topAlgorithms?.[0]);
 
-      <div className="rec-downloads-grid">
-        <div className="rec-download-card">
-          <div>
-            <div className="rec-icon-box">
-              <FileSpreadsheet size={16} />
-            </div>
-            <h4 className="rec-download-title">
-              Download Cleaned Dataset (CSV)
-            </h4>
-            <p className="rec-download-desc">
-              Processed dataset ready for downstream modeling.
-            </p>
-          </div>
-          <a
-  className="rec-btn-primary rec-download-btn"
-  href={`/api/datasets/${id}/cleaning/download`}
-  download={cleanedCsvFilename}
-  style={{ textDecoration: 'none', textAlign: 'center' }}
->
-  <Download size={14} />
-  Download CSV
-</a>
-        </div>
+  navigate(`/app/d/${id}/models/results`, {
+    state: {
+      trainingResults,
+      targetColumn,
+      taskTab,
+      datasetInfo,
+      recommendedModel:
+        topAlgorithms?.[0]?.algorithm ||
+        topAlgorithms?.[0]?.name ||
+        null,
+    },
+  });
+}}
+    
+    disabled={!isTrainingCompleted || !trainingResults}
+  >
+    Continue to Results Dashboard
+    <span>→</span>
+  </button>
 
-        <div className="rec-download-card">
-          <div>
-            <div className="rec-icon-box">
-              <Cpu size={16} />
-              </div>
-              <h4 className="rec-download-title">
-                Download Best Trained Model
-                </h4>
-                <p className="rec-download-desc">
-                  Download the best evaluated model for future predictions.
-                  </p>
-                  </div>
+  <p className="rec-section-sub">
+    View your model evaluation in the Results Dashboard.
+  </p>
+</div>
 
-                  <a
-                  className="rec-btn-primary rec-download-btn"
-                  href={`/api/datasets/${id}/models/download`}
-                  style={{ textDecoration: 'none', textAlign: 'center' }}
-                  >
-                    <Download size={14} />
-                    Download Model
-                    </a>
-                  </div>
-
-        {/* <div className="rec-download-card">
-          <div>
-            <div className="rec-icon-box">
-              <Cpu size={16} />
-            </div>
-            <h4 className="rec-download-title">Download Best Trained Model</h4>
-            <p className="rec-download-desc">
-              Model export is not available yet.
-            </p>
-          </div>
-          <button className="rec-btn-primary rec-download-btn" disabled>
-            <Download size={14} />
-            Coming soon
-          </button>
-        </div> */}
-
-        <div className="rec-download-card">
-          <div>
-            <div className="rec-icon-box">
-              <FileText size={16} />
-              </div>
-              <h4 className="rec-download-title">
-                Download Evaluation Report (PDF)
-                </h4>
-                <p className="rec-download-desc">
-                  Download the complete model evaluation report.
-                  </p>
-                  </div>
-                <a
-                className="rec-btn-primary rec-download-btn"
-                href={`/api/datasets/${id}/models/report`}
-                style={{ textDecoration: 'none', textAlign: 'center' }}
-                >
-                  <Download size={14} />
-                  Download PDF
-                  </a>
-        </div>
-
-        {/* <div className="rec-download-card">
-          <div>
-            <div className="rec-icon-box">
-              <FileText size={16} />
-            </div>
-            <h4 className="rec-download-title">Download Evaluation Report (PDF)</h4>
-            <p className="rec-download-desc">
-              PDF report export is not available yet.
-            </p>
-          </div>
-          <button className="rec-btn-primary rec-download-btn" disabled>
-            <Download size={14} />
-            Coming soon
-          </button>
-        </div>*/}
-      </div>
-
-    </section>
   </div>
 )}
       </main>
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-        {/* {trainingState === 'completed' && (
-          <div className="rec-results-wrapper"> */}
-            {/* WINNER BANNER */}
-            {/* <section className="rec-winner-card">
-              <div className="rec-winner-top">
-                <div className="rec-winner-badges">
-                  <span>Best Performing Model</span>
-                  <span className="rec-winner-pill">
-                    <Award size={12} />
-                    Winner
-                  </span>
-                </div>
-                <span className="rec-winner-status">
-                  <CheckCircle2 size={14} />
-                  Training Completed
-                </span>
-              </div>
-
-              <div className="rec-winner-body">
-                <div>
-                  <h3 className="rec-winner-title">Random Forest</h3>
-                  <p className="rec-section-sub">
-                    Random Forest achieved the highest Macro F1 score (0.88) across all trained models.
-                  </p>
-                </div>
-                <div className="rec-winner-score-box">
-                  <span className="rec-winner-score-label">Macro F1</span>
-                  <span className="rec-winner-score-val">0.88</span>
-                </div>
-              </div>
-            </section> */}
-
-            {/* COMPARISON TABLE + CHART */}
-            {/* <div className="rec-comparison-grid">
-              <div className="rec-card">
-                <h3 className="rec-section-heading">Model Performance Comparison</h3>
-                <p className="rec-section-sub">
-                  Evaluation metrics across all trained classification models.
-                </p>
-
-                <div className="rec-table-wrap">
-                  <table className="rec-table">
-                    <thead>
-                      <tr>
-                        <th>Model</th>
-                        <th>Accuracy</th>
-                        <th>Precision</th>
-                        <th>Recall</th>
-                        <th style={{ textAlign: 'right' }}>Macro F1</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {modelsList.map((m) => (
-                        <tr key={m.name} className={m.isBest ? 'best-row' : ''}>
-                          <td className="model-cell">
-                            {m.name}
-                            {m.isBest && <span className="rec-best-tag">BEST</span>}
-                          </td>
-                          <td>{m.accuracy}</td>
-                          <td>{m.precision}</td>
-                          <td>{m.recall}</td>
-                          <td className={`f1-cell ${m.isBest ? 'best' : ''}`}>
-                            {m.f1.toFixed(2)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div> */}
-
-              {/* <div className="rec-card">
-                <div className="rec-chart-header">
-                  <div>
-                    <h3 className="rec-section-heading">Macro F1 Comparison</h3>
-                    <p className="rec-section-sub">
-                      Higher score indicates better balanced precision and recall.
-                    </p>
-                  </div>
-                  <BarChart2 size={16} color="#22D3EE" />
-                </div>
-
-                <div className="rec-chart-bars">
-                  {modelsList.map((m) => (
-                    <div key={m.name}>
-                      <div className="rec-bar-label-row">
-                        <span>{m.name}</span>
-                        <strong>{m.f1.toFixed(2)}</strong>
-                      </div>
-                      <div className="rec-bar-track">
-                        <div
-                          className={`rec-bar-fill ${
-                            m.isBest ? 'best' : m.name === 'Baseline Model' ? 'baseline' : ''
-                          }`}
-                          style={{ width: `${m.f1 * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div> */}
-
-            {/* DOWNLOADS */}
-            {/* { <section className="rec-card">
-              <h3 className="rec-section-heading">Download Your Results</h3>
-              <p className="rec-section-sub">
-                Export the cleaned dataset, best trained model, and evaluation summary.
-              </p>
-
-              <div className="rec-downloads-grid">
-                <div className="rec-download-card">
-                  <div>
-                    <div className="rec-icon-box">
-                      <FileSpreadsheet size={16} />
-                    </div>
-                    <h4 className="rec-download-title">Download Cleaned Dataset (CSV)</h4>
-                    <p className="rec-download-desc">
-                      Processed dataset ready for downstream modeling.
-                    </p>
-                  </div>
-                  <button
-                    className="rec-btn-primary rec-download-btn"
-                    onClick={() => alert('Downloading Cleaned Dataset (CSV)')}
-                  >
-                    <Download size={14} />
-                    Download Cleaned Dataset (CSV)
-                  </button>
-                </div>
-
-                <div className="rec-download-card">
-                  <div>
-                    <div className="rec-icon-box">
-                      <Cpu size={16} />
-                    </div>
-                    <h4 className="rec-download-title">Download Best Trained Model</h4>
-                    <p className="rec-download-desc">
-                      Serialized Random Forest artifact (.pkl) for inference.
-                    </p>
-                  </div>
-                  <button
-                    className="rec-btn-primary rec-download-btn"
-                    onClick={() => alert('Downloading Best Trained Model')}
-                  >
-                    <Download size={14} />
-                    Download Best Trained Model
-                  </button>
-                </div>
-
-                <div className="rec-download-card">
-                  <div>
-                    <div className="rec-icon-box">
-                      <FileText size={16} />
-                    </div>
-                    <h4 className="rec-download-title">Download Evaluation Report (PDF)</h4>
-                    <p className="rec-download-desc">
-                      Summary of dataset profiling, cleaning, and model comparison.
-                    </p>
-                  </div>
-                  <button
-                    className="rec-btn-primary rec-download-btn"
-                    onClick={() => alert('Downloading Evaluation Report (PDF)')}
-                  >
-                    <Download size={14} />
-                    Download Evaluation Report (PDF)
-                  </button>
-                </div>
-              </div>
-            </section>
-          </div>
-        )}
-      </main>
-    </div>
-  );
-}  */}

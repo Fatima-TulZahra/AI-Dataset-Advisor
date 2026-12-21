@@ -32,16 +32,36 @@ function Overview() {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
         let active = true;
 
         const loadProfile = async () => {
+            setLoading(true);
+            setError("");
+            setProfile(null);
+
+            if (!datasetId) {
+                setError("Dataset ID is missing. Please select a dataset and try again.");
+                setLoading(false);
+                return;
+            }
+
             try {
                 const response = await request(`/datasets/${datasetId}/profile`);
-                if (active) setProfile(response);
+
+                if (active) {
+                    if (response) {
+                        setProfile(response);
+                    } else {
+                        setError("No dataset profile was returned. Please try again.");
+                    }
+                }
             } catch (err) {
-                if (active) setError(err.message || "Unable to load dataset profile.");
+                if (active) {
+                    setError(err.message || "Unable to load dataset profile.");
+                }
             } finally {
                 if (active) setLoading(false);
             }
@@ -52,28 +72,42 @@ function Overview() {
         return () => {
             active = false;
         };
-    }, [datasetId]);
+    }, [datasetId, retryCount]);
 
     if (loading) {
         return (
-            <div className="overview-state">
-                <div className="overview-spinner" />
+            <div className="overview-state" role="status" aria-live="polite">
+                <div className="overview-spinner" aria-hidden="true" />
                 <p>Analyzing your dataset...</p>
             </div>
         );
     }
 
-    if (error) {
+    if (error || !profile) {
         return (
-            <div className="overview-state overview-error">
+            <div className="overview-state overview-error" role="alert">
                 <h2>Unable to load dataset</h2>
-                <p>{error}</p>
-                <button onClick={() => navigate("/app/datasets")}>Back to My Datasets</button>
+                <p>{error || "Dataset information is not available."}</p>
+
+                <div className="overview-error-actions">
+                    <button
+                        type="button"
+                        onClick={() => setRetryCount(count => count + 1)}
+                    >
+                        Try Again
+                    </button>
+
+                    <button
+                        type="button"
+                        className="overview-back-button"
+                        onClick={() => navigate("/app/datasets")}
+                    >
+                        Back to My Datasets
+                    </button>
+                </div>
             </div>
         );
     }
-
-    if (!profile) return null;
 
     const columns = profile.column_info || {};
 
@@ -99,26 +133,28 @@ function Overview() {
 
     const getDataType = (info) => {
         if (typeof info === "string") return info;
-
         return info?.data_type || info?.dtype || info?.type || "Unknown";
     };
 
     const getMissingPercentage = (name, info) => {
         if (info?.missing_percentage !== undefined) {
-            return Number(info.missing_percentage).toFixed(1);
+            const value = Number(info.missing_percentage);
+            return Number.isFinite(value) ? value.toFixed(1) : "0.0";
         }
 
-        const missing = getMissing(name);
+        const missing = Number(getMissing(name)) || 0;
+        const rows = Number(profile.rows) || 0;
 
-        if (!profile.rows) return "0.0";
+        if (!rows) return "0.0";
 
-        return ((missing / profile.rows) * 100).toFixed(1);
+        return ((missing / rows) * 100).toFixed(1);
     };
 
     const totalMissing = profile.total_missing || 0;
     const missingPercentage =
         profile.overall_missing_percentage ??
-        profile.missing_percentage ?? 0;
+        profile.missing_percentage ??
+        0;
     const duplicateRows = profile.duplicate_rows || 0;
 
     return (
@@ -136,7 +172,9 @@ function Overview() {
                                 <span />
                                 Uploaded successfully
                             </span>
-                            <span className="dataset-meta-label">DATASET OVERVIEW</span>
+                            <span className="dataset-meta-label">
+                                DATASET OVERVIEW
+                            </span>
                         </div>
 
                         <h1 title={filename}>{filename}</h1>
@@ -174,7 +212,7 @@ function Overview() {
                         <div className="stat-card-top">
                             <span className="stat-label">DATASET SIZE</span>
                             <span className="stat-icon cyan">
-                                <svg viewBox="0 0 24 24" fill="none">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <rect x="3" y="4" width="18" height="16" rx="3" />
                                     <path d="M3 9h18M8 4v5m8-5v5" />
                                 </svg>
@@ -188,7 +226,7 @@ function Overview() {
                         <div className="stat-card-top">
                             <span className="stat-label">FEATURES</span>
                             <span className="stat-icon blue">
-                                <svg viewBox="0 0 24 24" fill="none">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <rect x="3" y="3" width="7" height="7" rx="1.5" />
                                     <rect x="14" y="3" width="7" height="7" rx="1.5" />
                                     <rect x="3" y="14" width="7" height="7" rx="1.5" />
@@ -204,7 +242,7 @@ function Overview() {
                         <div className="stat-card-top">
                             <span className="stat-label">DUPLICATE CHECK</span>
                             <span className="stat-icon green">
-                                <svg viewBox="0 0 24 24" fill="none">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path d="M8 8h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V8Z" />
                                     <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
                                 </svg>
@@ -218,7 +256,7 @@ function Overview() {
                         <div className="stat-card-top">
                             <span className="stat-label">MISSING VALUES</span>
                             <span className="stat-icon orange">
-                                <svg viewBox="0 0 24 24" fill="none">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                     <path d="M12 3 21 19H3L12 3Z" />
                                     <path d="M12 9v4m0 3h.01" />
                                 </svg>
@@ -235,20 +273,27 @@ function Overview() {
                             <div>
                                 <div className="panel-title-row">
                                     <h2>Column insights</h2>
-                                    <span className="panel-count">{columnEntries.length} columns</span>
+                                    <span className="panel-count">
+                                        {columnEntries.length} columns
+                                    </span>
                                 </div>
-                                <p>A quick look at your dataset's structure and quality.</p>
+                                <p>
+                                    A quick look at your dataset's structure and quality.
+                                </p>
                             </div>
                         </div>
 
                         <div className="table-wrapper">
-                            <table className="overview-table">
+                            <table
+                                className="overview-table"
+                                aria-label="Dataset column insights"
+                            >
                                 <thead>
                                     <tr>
-                                        <th>COLUMN NAME</th>
-                                        <th>DATA TYPE</th>
-                                        <th>MISSING</th>
-                                        <th>PROFILE</th>
+                                        <th scope="col">COLUMN NAME</th>
+                                        <th scope="col">DATA TYPE</th>
+                                        <th scope="col">MISSING</th>
+                                        <th scope="col">PROFILE</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -266,7 +311,13 @@ function Overview() {
                                                 </td>
                                                 <td>{percentage}%</td>
                                                 <td>
-                                                    <span className={`column-quality ${hasMissing ? "quality-warning" : "quality-clean"}`}>
+                                                    <span
+                                                        className={`column-quality ${
+                                                            hasMissing
+                                                                ? "quality-warning"
+                                                                : "quality-clean"
+                                                        }`}
+                                                    >
                                                         <span />
                                                         {hasMissing ? "Needs attention" : "Clean"}
                                                     </span>
@@ -309,14 +360,18 @@ function Overview() {
                         </div>
 
                         <button
+                            type="button"
                             className="guided-button primary"
-                            onClick={() => navigate(`/app/d/${datasetId}/cleaning/guided`)}
+                            onClick={() =>
+                                navigate(`/app/d/${datasetId}/cleaning/guided`)
+                            }
                         >
                             Start guided cleaning
                             <span className="button-arrow">-&gt;</span>
                         </button>
 
                         <button
+                            type="button"
                             className="guided-button secondary"
                             onClick={() => navigate(`/app/d/${datasetId}/clean/auto`)}
                         >
@@ -324,6 +379,7 @@ function Overview() {
                         </button>
 
                         <button
+                            type="button"
                             className="guided-button secondary"
                             onClick={() => navigate(`/app/d/${datasetId}/expert`)}
                         >
@@ -331,7 +387,7 @@ function Overview() {
                         </button>
 
                         <div className="original-file-note">
-                            <svg viewBox="0 0 24 24" fill="none">
+                            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z" />
                                 <path d="m9 12 2 2 4-4" />
                             </svg>

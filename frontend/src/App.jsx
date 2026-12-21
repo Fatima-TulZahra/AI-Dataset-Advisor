@@ -28,6 +28,7 @@ import MyDatasets from "./pages/MyDatasets";
 import SupportCenter from "./pages/SupportCenter";
 
 import ModelRecommendations from "./pages/ModelRecommendations";
+import ModelResults from "./pages/ModelResults";
 
 import { initializeSession } from "./api/datasets";
 
@@ -190,6 +191,11 @@ export default function App() {
                                     <Route
                                     path="/app/d/:id/models"
                                     element={<ModelRecommendations />}
+                                    />
+
+                                    <Route
+                                    path="/app/d/:id/models/results"
+                                    element={<ModelResults />}
                                     />
 
                                     <Route

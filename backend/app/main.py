@@ -24,7 +24,6 @@ app.include_router(datasets.router, prefix="/api")
 app.include_router(profiling.router, prefix="/api")
 app.include_router(cleaning.router, prefix="/api")
 app.include_router(advisor.router, prefix="/api")
-
 app.include_router(recommendations.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 
