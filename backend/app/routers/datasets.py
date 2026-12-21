@@ -1,7 +1,8 @@
-"""Dataset upload and management routes."""
+﻿"""Dataset upload and management routes."""
 
 import json
 import zipfile
+from datetime import datetime, timedelta, timezone
 
 from uuid import uuid4
 from io import BytesIO
@@ -9,12 +10,13 @@ from io import BytesIO
 import pandas as pd
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.config import MAX_UPLOAD_MB
 from app.database import SessionLocal
 from app.dependencies import get_current_session
 from app.models import Dataset, Session
+from app.services.upload_quota import enforce_daily_upload_limit
 
 from app.services import supabase_storage_service
 
@@ -51,6 +53,10 @@ def save_dataset_metadata(
                 detail="Session not found"
             )
 
+        quota = None
+        if status == "ready":
+            quota = enforce_daily_upload_limit(db, session.user_id)
+
         dataset = Dataset(
             id=dataset_id,
             user_id=session.user_id,
@@ -65,6 +71,14 @@ def save_dataset_metadata(
 
         db.add(dataset)
         db.commit()
+
+        if quota is not None:
+            return {
+                "limit": quota["limit"],
+                "used": quota["used"] + 1,
+                "remaining": quota["remaining"] - 1,
+                "resets_at": quota["resets_at"]
+            }
 
     except Exception:
         db.rollback()
@@ -244,7 +258,7 @@ async def upload_csv(
 
         uploaded_objects.append(info_storage_path)
 
-        save_dataset_metadata(
+        usage = save_dataset_metadata(
             dataset_id=dataset_id,
             session_id=session_id,
             filename=filename,
@@ -266,7 +280,8 @@ async def upload_csv(
 
     return {
         "dataset_id": dataset_id,
-        "filename": filename
+        "filename": filename,
+        "usage": usage
     }
 
 
@@ -351,6 +366,8 @@ async def select_excel_sheet(
             index=False
         ).encode("utf-8")
 
+        quota = enforce_daily_upload_limit(db, dataset.user_id)
+
         original_storage_path = f"{storage_path}/original.csv"
 
         try:
@@ -364,6 +381,7 @@ async def select_excel_sheet(
             dataset.rows = len(dataframe)
             dataset.columns = len(dataframe.columns)
             dataset.status = "ready"
+            dataset.created_at = datetime.now(timezone.utc)
 
             db.commit()
 
@@ -387,7 +405,13 @@ async def select_excel_sheet(
             "dataset_id": dataset_id,
             "selected_sheet": sheet_name,
             "rows": len(dataframe),
-            "columns": len(dataframe.columns)
+            "columns": len(dataframe.columns),
+            "usage": {
+                "limit": quota["limit"],
+                "used": quota["used"] + 1,
+                "remaining": quota["remaining"] - 1,
+                "resets_at": quota["resets_at"]
+            }
         }
 
     except Exception:
@@ -716,4 +740,46 @@ def list_my_datasets(
 
 #     return {"datasets": datasets}
 
+
+
+
+@router.get("/datasets/usage")
+def get_upload_usage(
+    session_id: str = Depends(get_current_session)
+):
+    """Return the authenticated user's daily upload usage."""
+    db = SessionLocal()
+
+    try:
+        session = db.get(Session, session_id)
+        if session is None or session.user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Please log in to view upload usage."
+            )
+
+        now = datetime.now(timezone.utc)
+        day_start = now.replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        next_day = day_start + timedelta(days=1)
+
+        used = db.scalar(
+            select(func.count(Dataset.id)).where(
+                Dataset.user_id == session.user_id,
+                Dataset.status == "ready",
+                Dataset.created_at >= day_start,
+                Dataset.created_at < next_day
+            )
+        ) or 0
+
+        limit = 3
+        return {
+            "limit": limit,
+            "used": used,
+            "remaining": max(0, limit - used),
+            "resets_at": next_day.isoformat()
+        }
+    finally:
+        db.close()
 

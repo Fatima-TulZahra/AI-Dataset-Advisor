@@ -27,6 +27,7 @@ function Overview() {
     const navigate = useNavigate();
 
     const filename = location.state?.filename || "Uploaded Dataset";
+    const uploadUsage = location.state?.uploadUsage;
 
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -180,6 +181,31 @@ function Overview() {
                         <p>Understand your data before you clean it.</p>
                     </div>
                 </section>
+
+                {uploadUsage && (
+                    <section style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        flexWrap: "wrap",
+                        gap: "14px",
+                        marginBottom: "24px",
+                        padding: "18px 22px",
+                        border: "1px solid rgba(32,216,233,0.25)",
+                        borderRadius: "14px",
+                        background: "rgba(32,216,233,0.07)"
+                    }}>
+                        <div>
+                            <strong>Dataset uploaded successfully</strong>
+                            <p style={{ margin: "5px 0 0", opacity: 0.8 }}>
+                                {uploadUsage.remaining} of {uploadUsage.limit} daily uploads remaining.
+                            </p>
+                        </div>
+                        <strong style={{ color: "#20d8e9" }}>
+                            {uploadUsage.remaining}/{uploadUsage.limit} remaining
+                        </strong>
+                    </section>
+                )}
 
                 <section className="overview-stats-grid">
                     <article className="overview-stat-card">

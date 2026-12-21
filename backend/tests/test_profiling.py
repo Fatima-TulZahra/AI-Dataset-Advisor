@@ -27,8 +27,16 @@ Noor,29
 
     with TestClient(app) as client:
 
-        # Create user session
-        client.get("/api/session")
+        # Register and authenticate a user before uploading.
+        registration = client.post(
+            "/api/auth/register",
+            json={
+                "name": "Profiling Test User",
+                "email": "profiling-test@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration.status_code == 200
 
         # Upload CSV
         upload_response = client.post(
@@ -142,10 +150,18 @@ def test_user_cannot_access_another_users_dataset(tmp_path, monkeypatch):
     Noor,29
     """
 
-    # User A creates a session and uploads a dataset
+    # User A registers and uploads a dataset.
     with TestClient(app) as user_a:
 
-        user_a.get("/api/session")
+        registration_a = user_a.post(
+            "/api/auth/register",
+            json={
+                "name": "User A",
+                "email": "user-a-profile@example.com",
+                "password": "Password123"
+            }
+        )
+        assert registration_a.status_code == 200
 
         upload_response = user_a.post(
             "/api/datasets/upload",
@@ -162,12 +178,20 @@ def test_user_cannot_access_another_users_dataset(tmp_path, monkeypatch):
 
         dataset_id = upload_response.json()["dataset_id"]
 
-        # User B creates a separate session
+        # User B registers a separate account.
         with TestClient(app) as user_b:
 
-            user_b.get("/api/session")
+            registration_b = user_b.post(
+                "/api/auth/register",
+                json={
+                    "name": "User B",
+                    "email": "user-b-profile@example.com",
+                    "password": "Password123"
+                }
+            )
+            assert registration_b.status_code == 200
 
-            # User B tries to access User A's dataset
+            # User B tries to access User A's dataset.
             response = user_b.get(
                 f"/api/datasets/{dataset_id}/profile"
             )

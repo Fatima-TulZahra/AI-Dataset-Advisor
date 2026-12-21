@@ -63,7 +63,8 @@ def create_user(name, email, password):
         return {
             "id": user.id,
             "name": user.name,
-            "email": user.email
+            "email": user.email,
+            "role": user.role
         }
 
     except IntegrityError:
@@ -105,7 +106,8 @@ def authenticate_user(email, password):
         return {
             "id": user.id,
             "name": user.name,
-            "email": user.email
+            "email": user.email,
+            "role": user.role
         }
 
     finally:
@@ -124,7 +126,8 @@ def get_user_by_id(user_id):
         return {
             "id": user.id,
             "name": user.name,
-            "email": user.email
+            "email": user.email,
+            "role": user.role
         }
 
     finally:

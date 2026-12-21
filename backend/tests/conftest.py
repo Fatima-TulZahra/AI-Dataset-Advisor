@@ -7,7 +7,8 @@ from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
-from app.models import User, Session, Dataset, CleaningHistory
+from app import dependencies
+from app.models import User, Session, Dataset, CleaningHistory, AuditLog, SupportTicket
 
 from app.services import session_service
 from app.services import auth_service
@@ -19,6 +20,8 @@ from app.routers import (
     datasets,
     profiling,
     cleaning,
+    admin,
+    support,
 )
 
 
@@ -44,12 +47,20 @@ def isolated_database(monkeypatch):
             User.__table__,
             Session.__table__,
             Dataset.__table__,
-            CleaningHistory.__table__
+            CleaningHistory.__table__,
+            AuditLog.__table__,
+            SupportTicket.__table__
         ]
     )
 
     monkeypatch.setattr(
         session_service,
+        "SessionLocal",
+        TestSessionLocal
+    )
+
+    monkeypatch.setattr(
+        dependencies,
         "SessionLocal",
         TestSessionLocal
     )
@@ -86,6 +97,18 @@ def isolated_database(monkeypatch):
 
     monkeypatch.setattr(
         cleaning,
+        "SessionLocal",
+        TestSessionLocal
+    )
+
+    monkeypatch.setattr(
+        admin,
+        "SessionLocal",
+        TestSessionLocal
+    )
+
+    monkeypatch.setattr(
+        support,
         "SessionLocal",
         TestSessionLocal
     )

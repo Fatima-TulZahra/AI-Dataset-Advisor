@@ -147,13 +147,24 @@ export default function Auth() {
         setSubmitting(true);
 
         try {
+            let authenticatedUser;
+
             if (isRegister) {
-                await signup(name.trim(), cleanEmail, password);
+                authenticatedUser = await signup(name.trim(), cleanEmail, password);
             } else {
-                await login(cleanEmail, password);
+                authenticatedUser = await login(cleanEmail, password);
             }
 
             const destination = location.state?.from?.pathname || "/";
+            const requestedDestination = location.state?.from?.pathname;
+
+            const destination =
+                authenticatedUser.role === "admin"
+                    ? "/admin"
+                    : requestedDestination && requestedDestination !== "/admin"
+                        ? requestedDestination
+                        : "/app/upload";
+
             navigate(destination, { replace: true });
 
         } catch (err) {
