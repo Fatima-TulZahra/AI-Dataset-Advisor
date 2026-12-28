@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "../context/AuthContext";
+import { useAccessibility } from "../context/AccessibilityContext";
 import "../styles/Landing.css";
 
 const features = [
@@ -135,46 +136,203 @@ function Logo() {
     );
 }
 
+// function DataVisual() {
+//     const bars = [36, 56, 43, 76, 53, 88, 66, 96, 71, 82];
+
+//     return (
+//         <div className="data-visual">
+//             <motion.div
+//                 className="visual-orbit visual-orbit-one"
+//                 animate={{ rotate: 360 }}
+//                 transition={{ duration: 38, repeat: Infinity, ease: "linear" }}
+//             />
+//             <motion.div
+//                 className="visual-orbit visual-orbit-two"
+//                 animate={{ rotate: -360 }}
+//                 transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+//             />
+
+//             <motion.div
+//                 className="visual-glow"
+//                 animate={{
+//                     scale: [0.94, 1.08, 0.94],
+//                     opacity: [0.45, 0.75, 0.45],
+//                 }}
+//                 transition={{
+//                     duration: 5,
+//                     repeat: Infinity,
+//                     ease: "easeInOut",
+//                 }}
+//             />
+
+//             <motion.div
+//                 className="visual-cube"
+//                 animate={{
+//                     rotateY: [0, 360],
+//                     rotateX: [12, 22, 12],
+//                     y: [0, -12, 0],
+//                 }}
+//                 transition={{
+//                     rotateY: { duration: 24, repeat: Infinity, ease: "linear" },
+//                     rotateX: { duration: 7, repeat: Infinity, ease: "easeInOut" },
+//                     y: { duration: 5, repeat: Infinity, ease: "easeInOut" },
+//                 }}
+//             >
+//                 <div className="cube-face cube-front">
+//                     <span className="cube-dot" />
+//                     <span className="cube-line cube-line-one" />
+//                     <span className="cube-line cube-line-two" />
+//                     <span className="cube-line cube-line-three" />
+//                 </div>
+//                 <div className="cube-face cube-back" />
+//                 <div className="cube-face cube-right" />
+//                 <div className="cube-face cube-left" />
+//                 <div className="cube-face cube-top" />
+//                 <div className="cube-face cube-bottom" />
+//             </motion.div>
+
+//             <motion.div
+//                 className="visual-data-card"
+//                 initial={{ opacity: 0, y: 20 }}
+//                 animate={{ opacity: 1, y: 0 }}
+//                 transition={{ duration: 0.9, delay: 0.25 }}
+//             >
+//                 <div className="visual-card-top">
+//                     <div>
+//                         <span className="visual-card-label">DATA OVERVIEW</span>
+//                         <strong>Dataset insights</strong>
+//                     </div>
+//                     <span className="visual-card-status">
+//                         <i /> ANALYSIS
+//                     </span>
+//                 </div>
+
+//                 <div className="visual-chart">
+//                     {bars.map((height, index) => (
+//                         <motion.span
+//                             key={index}
+//                             style={{ height: `${height}%` }}
+//                             animate={{ scaleY: [0.82, 1, 0.88] }}
+//                             transition={{
+//                                 duration: 2.5 + index * 0.12,
+//                                 repeat: Infinity,
+//                                 repeatType: "reverse",
+//                                 ease: "easeInOut",
+//                             }}
+//                         />
+//                     ))}
+//                 </div>
+
+//                 <div className="visual-card-bottom">
+//                     <span>Data quality insights</span>
+//                     <span className="visual-card-percent">READY TO REVIEW</span>
+//                 </div>
+//             </motion.div>
+
+//             <motion.div
+//                 className="visual-float-tag visual-tag-quality"
+//                 animate={{ y: [0, -9, 0] }}
+//                 transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+//             >
+//                 <span className="visual-tag-icon">&#10003;</span>
+//                 <span>
+//                     <strong>Quality insights</strong>
+//                     <small>Issues identified</small>
+//                 </span>
+//             </motion.div>
+
+//             <motion.div
+//                 className="visual-float-tag visual-tag-clean"
+//                 animate={{ y: [0, 9, 0] }}
+//                 transition={{
+//                     duration: 4.5,
+//                     repeat: Infinity,
+//                     ease: "easeInOut",
+//                 }}
+//             >
+//                 <span className="visual-tag-icon">&#10022;</span>
+//                 <span>
+//                     <strong>Guided cleaning</strong>
+//                     <small>Review and improve</small>
+//                 </span>
+//             </motion.div>
+//         </div>
+//     );
+// }
+
 function DataVisual() {
     const bars = [36, 56, 43, 76, 53, 88, 66, 96, 71, 82];
 
+    const { settings } = useAccessibility();
+    const reduceMotion = settings.reduceMotion;
+
     return (
         <div className="data-visual">
+
             <motion.div
                 className="visual-orbit visual-orbit-one"
-                animate={{ rotate: 360 }}
-                transition={{ duration: 38, repeat: Infinity, ease: "linear" }}
+                animate={{ rotate: reduceMotion ? 0 : 360 }}
+                transition={{
+                    duration: 38,
+                    repeat: reduceMotion ? 0 : Infinity,
+                    ease: "linear",
+                }}
             />
+
             <motion.div
                 className="visual-orbit visual-orbit-two"
-                animate={{ rotate: -360 }}
-                transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+                animate={{ rotate: reduceMotion ? 0 : -360 }}
+                transition={{
+                    duration: 48,
+                    repeat: reduceMotion ? 0 : Infinity,
+                    ease: "linear",
+                }}
             />
 
             <motion.div
                 className="visual-glow"
-                animate={{
-                    scale: [0.94, 1.08, 0.94],
-                    opacity: [0.45, 0.75, 0.45],
-                }}
+                animate={
+                    reduceMotion
+                        ? { scale: 1, opacity: 0.45 }
+                        : {
+                            scale: [0.94, 1.08, 0.94],
+                            opacity: [0.45, 0.75, 0.45],
+                        }
+                }
                 transition={{
                     duration: 5,
-                    repeat: Infinity,
+                    repeat: reduceMotion ? 0 : Infinity,
                     ease: "easeInOut",
                 }}
             />
 
-            <motion.div
+            {/* <motion.div
                 className="visual-cube"
-                animate={{
-                    rotateY: [0, 360],
-                    rotateX: [12, 22, 12],
-                    y: [0, -12, 0],
-                }}
+                animate={
+                    reduceMotion
+                        ? { rotateY: 0, rotateX: 12, y: 0 }
+                        : {
+                            rotateY: [0, 360],
+                            rotateX: [12, 22, 12],
+                            y: [0, -12, 0],
+                        }
+                }
                 transition={{
-                    rotateY: { duration: 24, repeat: Infinity, ease: "linear" },
-                    rotateX: { duration: 7, repeat: Infinity, ease: "easeInOut" },
-                    y: { duration: 5, repeat: Infinity, ease: "easeInOut" },
+                    rotateY: {
+                        duration: 24,
+                        repeat: reduceMotion ? 0 : Infinity,
+                        ease: "linear",
+                    },
+                    rotateX: {
+                        duration: 7,
+                        repeat: reduceMotion ? 0 : Infinity,
+                        ease: "easeInOut",
+                    },
+                    y: {
+                        duration: 5,
+                        repeat: reduceMotion ? 0 : Infinity,
+                        ease: "easeInOut",
+                    },
                 }}
             >
                 <div className="cube-face cube-front">
@@ -183,6 +341,54 @@ function DataVisual() {
                     <span className="cube-line cube-line-two" />
                     <span className="cube-line cube-line-three" />
                 </div>
+
+                <div className="cube-face cube-back" />
+                <div className="cube-face cube-right" />
+                <div className="cube-face cube-left" />
+                <div className="cube-face cube-top" />
+                <div className="cube-face cube-bottom" />
+            </motion.div> */}
+
+            <motion.div
+                className="visual-cube"
+                animate={
+                    reduceMotion
+                        ? { rotateY: 0, rotateX: 12, y: 0 }
+                        : {
+                            rotateY: [0, 360],
+                            rotateX: [12, 22, 12],
+                            y: [0, -12, 0],
+                        }
+                }
+                transition={
+                    reduceMotion
+                        ? { duration: 0 }
+                        : {
+                            rotateY: {
+                                duration: 24,
+                                repeat: Infinity,
+                                ease: "linear",
+                            },
+                            rotateX: {
+                                duration: 7,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                            },
+                            y: {
+                                duration: 5,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                            },
+                        }
+                }
+            >
+                <div className="cube-face cube-front">
+                    <span className="cube-dot" />
+                    <span className="cube-line cube-line-one" />
+                    <span className="cube-line cube-line-two" />
+                    <span className="cube-line cube-line-three" />
+                </div>
+
                 <div className="cube-face cube-back" />
                 <div className="cube-face cube-right" />
                 <div className="cube-face cube-left" />
@@ -192,15 +398,16 @@ function DataVisual() {
 
             <motion.div
                 className="visual-data-card"
-                initial={{ opacity: 0, y: 20 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.25 }}
+                transition={{ duration: reduceMotion ? 0 : 0.9, delay: 0.25 }}
             >
                 <div className="visual-card-top">
                     <div>
                         <span className="visual-card-label">DATA OVERVIEW</span>
                         <strong>Dataset insights</strong>
                     </div>
+
                     <span className="visual-card-status">
                         <i /> ANALYSIS
                     </span>
@@ -211,10 +418,14 @@ function DataVisual() {
                         <motion.span
                             key={index}
                             style={{ height: `${height}%` }}
-                            animate={{ scaleY: [0.82, 1, 0.88] }}
+                            animate={
+                                reduceMotion
+                                    ? { scaleY: 1 }
+                                    : { scaleY: [0.82, 1, 0.88] }
+                            }
                             transition={{
                                 duration: 2.5 + index * 0.12,
-                                repeat: Infinity,
+                                repeat: reduceMotion ? 0 : Infinity,
                                 repeatType: "reverse",
                                 ease: "easeInOut",
                             }}
@@ -224,16 +435,23 @@ function DataVisual() {
 
                 <div className="visual-card-bottom">
                     <span>Data quality insights</span>
-                    <span className="visual-card-percent">READY TO REVIEW</span>
+                    <span className="visual-card-percent">
+                        READY TO REVIEW
+                    </span>
                 </div>
             </motion.div>
 
             <motion.div
                 className="visual-float-tag visual-tag-quality"
-                animate={{ y: [0, -9, 0] }}
-                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                animate={{ y: reduceMotion ? 0 : [0, -9, 0] }}
+                transition={{
+                    duration: 4,
+                    repeat: reduceMotion ? 0 : Infinity,
+                    ease: "easeInOut",
+                }}
             >
                 <span className="visual-tag-icon">&#10003;</span>
+
                 <span>
                     <strong>Quality insights</strong>
                     <small>Issues identified</small>
@@ -242,19 +460,21 @@ function DataVisual() {
 
             <motion.div
                 className="visual-float-tag visual-tag-clean"
-                animate={{ y: [0, 9, 0] }}
+                animate={{ y: reduceMotion ? 0 : [0, 9, 0] }}
                 transition={{
                     duration: 4.5,
-                    repeat: Infinity,
+                    repeat: reduceMotion ? 0 : Infinity,
                     ease: "easeInOut",
                 }}
             >
                 <span className="visual-tag-icon">&#10022;</span>
+
                 <span>
                     <strong>Guided cleaning</strong>
                     <small>Review and improve</small>
                 </span>
             </motion.div>
+
         </div>
     );
 }

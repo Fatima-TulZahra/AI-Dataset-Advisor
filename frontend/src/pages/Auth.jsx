@@ -150,22 +150,34 @@ export default function Auth() {
             let authenticatedUser;
 
             if (isRegister) {
-                authenticatedUser = await signup(name.trim(), cleanEmail, password);
+                await signup(name.trim(), cleanEmail, password);
+
+                // Account created: require a separate login.
+                setPassword("");
+                setConfirmPassword("");
+
+                navigate("/login", {
+                    replace: true,
+                    state: { signupSuccess: true },
+                });
+
             } else {
                 authenticatedUser = await login(cleanEmail, password);
+
+                // Redirect according to user role.
+                const requestedDestination =
+                    location.state?.from?.pathname;
+
+                const destination =
+                    authenticatedUser.role === "admin"
+                        ? "/admin"
+                        : requestedDestination &&
+                            requestedDestination !== "/admin"
+                            ? requestedDestination
+                            : "/app/upload";
+
+                navigate(destination, { replace: true });
             }
-
-            const destination = location.state?.from?.pathname || "/";
-            const requestedDestination = location.state?.from?.pathname;
-
-            const destination =
-                authenticatedUser.role === "admin"
-                    ? "/admin"
-                    : requestedDestination && requestedDestination !== "/admin"
-                        ? requestedDestination
-                        : "/app/upload";
-
-            navigate(destination, { replace: true });
 
         } catch (err) {
             setError(

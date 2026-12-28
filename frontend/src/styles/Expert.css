@@ -1,4 +1,4 @@
-﻿
+
 /* =========================================
    AI DATA EXPERT — PREMIUM WORKSPACE
    Landing page theme: Inter / Navy / Cyan
@@ -82,7 +82,7 @@
     border-radius: 9px;
     background: rgba(16, 29, 48, 0.6);
     color: var(--ex-muted);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 600;
     transition: 0.25s ease;
 }
@@ -94,7 +94,7 @@
 }
 
 .expert-back-arrow {
-    font-size: 18px;
+    font-size: calc(var(--accessibility-scale, 1) * 18px);
 }
 
 .expert-connection {
@@ -102,7 +102,7 @@
     align-items: center;
     gap: 9px;
     color: var(--ex-cyan-light);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 700;
     letter-spacing: 1.2px;
 }
@@ -137,7 +137,7 @@
     gap: 10px;
     margin-bottom: 15px;
     color: var(--ex-cyan);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 800;
     letter-spacing: 2px;
 }
@@ -152,7 +152,7 @@
 
 .expert-heading h1 {
     margin: 0;
-    font-size: clamp(30px, 3.2vw, 45px);
+    font-size: calc(var(--accessibility-scale, 1) * clamp(30px, 3.2vw, 45px));
     line-height: 1.16;
     letter-spacing: -1.8px;
     font-weight: 800;
@@ -166,7 +166,7 @@
     max-width: 620px;
     margin: 13px 0 0;
     color: var(--ex-muted);
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     line-height: 1.8;
 }
 
@@ -190,7 +190,7 @@
     border-radius: 10px;
     background: rgba(32, 216, 233, 0.09);
     color: var(--ex-cyan);
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     font-weight: 900;
 }
 
@@ -202,12 +202,12 @@
 
 .expert-heading-status strong {
     color: var(--ex-text);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 .expert-heading-status div span {
     color: var(--ex-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 /* MAIN GRID */
@@ -249,7 +249,7 @@
     display: block;
     margin-bottom: 8px;
     color: var(--ex-cyan);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 1.5px;
 }
@@ -257,7 +257,7 @@
 .expert-panel h2 {
     margin: 0;
     color: var(--ex-text);
-    font-size: 15px;
+    font-size: calc(var(--accessibility-scale, 1) * 15px);
     font-weight: 700;
 }
 
@@ -303,13 +303,13 @@
     border-radius: 6px;
     background: rgba(32, 216, 233, 0.1);
     color: var(--ex-cyan);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 800;
 }
 
 .expert-stat strong {
     color: var(--ex-text);
-    font-size: 22px;
+    font-size: calc(var(--accessibility-scale, 1) * 22px);
     font-weight: 800;
     letter-spacing: -0.5px;
     overflow-wrap: anywhere;
@@ -317,7 +317,7 @@
 
 .expert-stat > span:last-child {
     color: var(--ex-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .expert-quality {
@@ -336,12 +336,12 @@
 
 .expert-quality-heading span {
     color: var(--ex-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .expert-quality-heading strong {
     color: var(--ex-cyan);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 .expert-quality-track {
@@ -363,13 +363,13 @@
     display: block;
     margin-top: 9px;
     color: #71849b;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
 }
 
 .expert-profile-state {
     padding: 15px 0;
     color: var(--ex-muted);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.7;
 }
 
@@ -393,7 +393,7 @@
 
 .expert-capability > span:first-child {
     color: var(--ex-cyan);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 700;
 }
 
@@ -401,12 +401,12 @@
     flex: 1;
     margin: 0;
     color: #c1cfdf;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .expert-capability-arrow {
     color: #607b91;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     transition: 0.2s ease;
 }
 
@@ -434,14 +434,14 @@
     border: 1px solid rgba(32, 216, 233, 0.4);
     border-radius: 50%;
     color: var(--ex-cyan);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     font-weight: 700;
 }
 
 .expert-sidebar-note p {
     margin: 0;
     color: var(--ex-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     line-height: 1.7;
 }
 
@@ -489,7 +489,7 @@
     border-radius: 12px;
     background: linear-gradient(145deg, #12374a, #102235);
     color: var(--ex-cyan);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 900;
     box-shadow: inset 0 0 15px rgba(32, 216, 233, 0.06);
 }
@@ -508,7 +508,7 @@
 .expert-chat-identity h2 {
     margin: 0 0 6px;
     color: var(--ex-text);
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
     font-weight: 700;
 }
 
@@ -518,7 +518,7 @@
     gap: 7px;
     margin: 0;
     color: var(--ex-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .expert-live-dot {
@@ -534,7 +534,7 @@
 
 .expert-context-label {
     color: var(--ex-cyan-light);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 700;
     letter-spacing: 0.7px;
 }
@@ -545,7 +545,7 @@
     border-radius: 8px;
     background: rgba(7, 13, 25, 0.55);
     color: var(--ex-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 600;
     transition: 0.2s ease;
 }
@@ -557,7 +557,7 @@
 
 .expert-clear > span {
     margin-right: 5px;
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
 }
 
 .expert-clear:disabled {
@@ -598,13 +598,13 @@
 
 .expert-welcome-icon span {
     color: var(--ex-cyan);
-    font-size: 17px;
+    font-size: calc(var(--accessibility-scale, 1) * 17px);
     font-weight: 900;
 }
 
 .expert-welcome-label {
     color: var(--ex-cyan);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 1.8px;
 }
@@ -612,7 +612,7 @@
 .expert-welcome h3 {
     margin: 12px 0 10px;
     color: var(--ex-text);
-    font-size: clamp(24px, 3vw, 32px);
+    font-size: calc(var(--accessibility-scale, 1) * clamp(24px, 3vw, 32px));
     font-weight: 800;
     line-height: 1.28;
     letter-spacing: -0.9px;
@@ -622,7 +622,7 @@
     max-width: 465px;
     margin: 0 auto;
     color: var(--ex-muted);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.8;
 }
 
@@ -671,21 +671,21 @@
 
 .expert-prompt-number {
     color: var(--ex-cyan);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 1px;
 }
 
 .expert-prompt-card strong {
     color: var(--ex-text);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     font-weight: 700;
 }
 
 .expert-prompt-description {
     max-width: 90%;
     color: var(--ex-muted);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     line-height: 1.5;
 }
 
@@ -694,7 +694,7 @@
     top: 13px;
     right: 14px;
     color: #68869d;
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
     transition: 0.2s ease;
 }
 
@@ -745,7 +745,7 @@
     border-radius: 9px;
     background: #123044;
     color: var(--ex-cyan);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 900;
 }
 
@@ -760,7 +760,7 @@
     gap: 9px;
     margin: 3px 0 8px;
     color: #8195aa;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 0.9px;
 }
@@ -774,7 +774,7 @@
     border: 1px solid rgba(32, 216, 233, 0.2);
     border-radius: 4px;
     color: var(--ex-cyan);
-    font-size: 7px;
+    font-size: calc(var(--accessibility-scale, 1) * 7px);
 }
 
 .expert-bubble {
@@ -783,7 +783,7 @@
     border-radius: 3px 13px 13px 13px;
     background: linear-gradient(145deg, #101d30, #0d1929);
     color: #dce7f4;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     line-height: 1.8;
     overflow-wrap: anywhere;
 }
@@ -814,7 +814,7 @@
     display: block;
     margin-bottom: 10px;
     color: var(--ex-cyan);
-    font-size: 8px;
+    font-size: calc(var(--accessibility-scale, 1) * 8px);
     font-weight: 800;
     letter-spacing: 1px;
 }
@@ -830,12 +830,12 @@
     flex-direction: column;
     gap: 4px;
     color: var(--ex-muted);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
 }
 
 .expert-summary-items strong {
     color: var(--ex-text);
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
 }
 
 /* THINKING INDICATOR */
@@ -845,7 +845,7 @@
     align-items: center;
     gap: 9px;
     color: var(--ex-muted);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .expert-thinking-indicator {
@@ -913,7 +913,7 @@
 
 .expert-input-symbol {
     color: var(--ex-cyan);
-    font-size: 15px;
+    font-size: calc(var(--accessibility-scale, 1) * 15px);
 }
 
 .expert-composer-input-wrap input {
@@ -925,7 +925,7 @@
     outline: 0;
     background: transparent;
     color: var(--ex-text);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .expert-composer-input-wrap input::placeholder {
@@ -935,7 +935,7 @@
 .expert-input-hint {
     flex-shrink: 0;
     color: #61758b;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
 }
 
 .expert-composer > button {
@@ -950,7 +950,7 @@
     border-radius: 10px;
     background: linear-gradient(135deg, #087e9b, #0b9cb1);
     color: #fff;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     font-weight: 800;
     box-shadow: 0 5px 18px rgba(8, 126, 155, 0.15);
     transition: 0.25s ease;
@@ -969,7 +969,7 @@
 }
 
 .expert-send-arrow {
-    font-size: 17px;
+    font-size: calc(var(--accessibility-scale, 1) * 17px);
 }
 
 .expert-composer-footer {
@@ -978,7 +978,7 @@
     gap: 10px;
     margin-top: 11px;
     color: #71849b;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
 }
 
 .expert-error {
@@ -991,7 +991,7 @@
     border-radius: 8px;
     background: rgba(72, 26, 43, 0.4);
     color: #ffadba;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.5;
 }
 
@@ -1096,7 +1096,7 @@
     }
 
     .expert-connection {
-        font-size: 8px;
+        font-size: calc(var(--accessibility-scale, 1) * 8px);
         letter-spacing: 0.5px;
     }
 
@@ -1107,12 +1107,12 @@
     }
 
     .expert-heading h1 {
-        font-size: 30px;
+        font-size: calc(var(--accessibility-scale, 1) * 30px);
         letter-spacing: -1px;
     }
 
     .expert-heading-copy > p {
-        font-size: 11px;
+        font-size: calc(var(--accessibility-scale, 1) * 11px);
     }
 
     .expert-heading-status {
@@ -1149,7 +1149,7 @@
 
     .expert-clear {
         padding: 8px;
-        font-size: 9px;
+        font-size: calc(var(--accessibility-scale, 1) * 9px);
     }
 
     .expert-clear > span {
@@ -1161,7 +1161,7 @@
     }
 
     .expert-welcome h3 {
-        font-size: 25px;
+        font-size: calc(var(--accessibility-scale, 1) * 25px);
     }
 
     .expert-prompt-grid {
@@ -1175,11 +1175,11 @@
     }
 
     .expert-prompt-card strong {
-        font-size: 10px;
+        font-size: calc(var(--accessibility-scale, 1) * 10px);
     }
 
     .expert-prompt-description {
-        font-size: 8px;
+        font-size: calc(var(--accessibility-scale, 1) * 8px);
     }
 
     .expert-messages {
@@ -1193,7 +1193,7 @@
 
     .expert-bubble {
         padding: 11px 12px;
-        font-size: 11px;
+        font-size: calc(var(--accessibility-scale, 1) * 11px);
     }
 
     .expert-composer-area {
@@ -1215,7 +1215,7 @@
     }
 
     .expert-composer-footer {
-        font-size: 8px;
+        font-size: calc(var(--accessibility-scale, 1) * 8px);
     }
 }
 

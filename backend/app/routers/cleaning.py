@@ -3,15 +3,15 @@ from io import BytesIO, StringIO
 
 import pandas as pd
 
-from fastapi import APIRouter, Depends, HTTPException, Body
+from fastapi import APIRouter, Depends, HTTPException, Body, Cookie
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.dependencies import get_current_session
-from app.models import Dataset, CleaningHistory
-
+from app.models import Dataset, CleaningHistory, Session, User
+from app.services.session_service import update_session_activity
 from app.services import supabase_storage_service
 
 from app.services.cleaner import (
@@ -69,6 +69,72 @@ class ReviewActionsRequest(BaseModel):
 # =========================================================
 # COMMON STORAGE HELPER FUNCTIONS
 # =========================================================
+
+# =========================================================
+# AUTHENTICATED USER AND DATASET OWNERSHIP
+# =========================================================
+
+def get_cleaning_user(session_id: str | None = Cookie(default=None)):
+    if not session_id or not update_session_activity(session_id):
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required."
+        )
+
+    db = SessionLocal()
+
+    try:
+        session = db.get(Session, session_id)
+
+        if session is None or session.user_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Authentication required."
+            )
+
+        user = db.get(User, session.user_id)
+
+        if user is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Account not found."
+            )
+
+        return {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role
+        }
+
+    finally:
+        db.close()
+
+
+def get_owned_dataset(user_id, dataset_id):
+    db = SessionLocal()
+
+    try:
+        dataset = db.scalar(
+            select(Dataset).where(
+                Dataset.id == dataset_id,
+                Dataset.user_id == user_id
+            )
+        )
+
+        if dataset is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Dataset not found."
+            )
+
+        return {
+            "storage_path": dataset.storage_path,
+            "filename": dataset.filename
+        }
+
+    finally:
+        db.close()
 
 def get_dataset_storage_path(session_id, dataset_id):
 
@@ -1138,39 +1204,123 @@ def apply_guided_cleaning(
 
 
 # =========================================================
-# GUIDED CLEANING - DOWNLOAD
+# CLEANED DATASET PREVIEW
 # =========================================================
 
-@router.get("/datasets/{dataset_id}/cleaning/download")
-def download_cleaned_dataset(
+@router.get("/datasets/{dataset_id}/cleaning/preview")
+def preview_cleaned_dataset(
     dataset_id: str,
-    session_id: str = Depends(get_current_session),
+    page: int = 1,
+    page_size: int = 10,
+    user: dict = Depends(get_cleaning_user)
 ):
+    if page < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="Page must be at least 1."
+        )
 
-    storage_path = get_dataset_storage_path(
-        session_id,
+    if page_size not in [10, 25, 50]:
+        raise HTTPException(
+            status_code=400,
+            detail="Page size must be 10, 25, or 50."
+        )
+
+    dataset = get_owned_dataset(
+        user["id"],
         dataset_id
     )
 
     try:
-
         file_content = supabase_storage_service.download_file(
-            f"{storage_path}/cleaned.csv"
+            f'{dataset["storage_path"]}/cleaned.csv'
         )
 
     except Exception as error:
-
         raise HTTPException(
             status_code=404,
             detail="Cleaned dataset not found. Apply cleaning first."
         ) from error
 
-    original_filename = get_dataset_original_filename(
-        session_id,
+    try:
+        df = pd.read_csv(BytesIO(file_content))
+
+    except (
+        pd.errors.EmptyDataError,
+        pd.errors.ParserError,
+        UnicodeDecodeError,
+        ValueError,
+        OSError
+    ) as error:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to read the cleaned dataset."
+        ) from error
+
+    total_rows = len(df)
+    total_columns = len(df.columns)
+
+    total_pages = max(
+        1,
+        (total_rows + page_size - 1) // page_size
+    )
+
+    if page > total_pages:
+        raise HTTPException(
+            status_code=400,
+            detail="Requested page does not exist."
+        )
+
+    start = (page - 1) * page_size
+    end = start + page_size
+
+    page_df = df.iloc[start:end]
+
+    records = json.loads(
+        page_df.to_json(
+            orient="records",
+            date_format="iso"
+        )
+    )
+
+    return {
+        "filename": dataset["filename"],
+        "columns": list(df.columns),
+        "data": records,
+        "total_rows": total_rows,
+        "total_columns": total_columns,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": total_pages
+    }
+
+
+# =========================================================
+# CLEANED DATASET DOWNLOAD
+# =========================================================
+
+@router.get("/datasets/{dataset_id}/cleaning/download")
+def download_cleaned_dataset(
+    dataset_id: str,
+    user: dict = Depends(get_cleaning_user)
+):
+    dataset = get_owned_dataset(
+        user["id"],
         dataset_id
     )
 
-    dataset_name = original_filename.rsplit(".", 1)[0]
+    try:
+        file_content = supabase_storage_service.download_file(
+            f'{dataset["storage_path"]}/cleaned.csv'
+        )
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=404,
+            detail="Cleaned dataset not found. Apply cleaning first."
+        ) from error
+
+    dataset_name = dataset["filename"].rsplit(".", 1)[0]
 
     return Response(
         content=file_content,

@@ -1,4 +1,9 @@
+import { AccessibilityProvider } from "./context/AccessibilityContext";
+import AccessibilityToolbar from "./components/AccessibilityToolbar";
+import DatasetDetails from "./pages/DatasetDetails";
+
 import { useEffect, useState } from "react";
+
 import {
     BrowserRouter,
     Navigate,
@@ -20,7 +25,6 @@ import Upload from "./pages/Upload";
 import Overview from "./pages/Overview";
 import AutoClean from "./pages/AutoClean";
 import GuidedCleaning from "./pages/GuidedCleaning";
-
 import CleaningResults from "./pages/CleaningResults";
 
 import Expert from "./pages/Expert";
@@ -41,7 +45,6 @@ import AdminAuditPage from "./pages/AdminAuditPage";
 import AdminSupportPage from "./pages/AdminSupportPage";
 
 
-
 function ScrollToTop() {
     const { pathname } = useLocation();
 
@@ -53,6 +56,7 @@ function ScrollToTop() {
 
     return null;
 }
+
 
 function BackendSession() {
     const [status, setStatus] = useState("loading");
@@ -66,6 +70,7 @@ function BackendSession() {
             })
             .catch((error) => {
                 console.error("Backend Session Error:", error);
+
                 if (active) setStatus("error");
             });
 
@@ -85,6 +90,7 @@ function BackendSession() {
     return <Outlet />;
 }
 
+
 function AppLayout() {
     return (
         <>
@@ -93,6 +99,7 @@ function AppLayout() {
         </>
     );
 }
+
 
 function WorkflowLayout() {
     const location = useLocation();
@@ -109,7 +116,10 @@ function WorkflowLayout() {
         currentStep = 3;
     } else if (path.includes("/clean/results")) {
         currentStep = 4;
-    } else if (path.includes("/recommendations") || path.includes("/models")) {
+    } else if (
+        path.includes("/recommendations") ||
+        path.includes("/models")
+    ) {
         currentStep = 5;
     } else if (path.includes("/download")) {
         currentStep = 6;
@@ -123,6 +133,7 @@ function WorkflowLayout() {
     );
 }
 
+
 function NotFound() {
     return (
         <div style={{ padding: 32 }}>
@@ -132,97 +143,165 @@ function NotFound() {
     );
 }
 
+
 export default function App() {
     return (
         <BrowserRouter>
             <ScrollToTop />
+
             <AuthProvider>
-                <Routes>
-                    {/* Public pages */}
-                    <Route path="/" element={<Landing />} />
-                    <Route path="/login" element={<Auth />} />
-                    <Route path="/register" element={<Auth />} />
+                <AccessibilityProvider>
 
-                    {/* Login-protected application */}
-                    <Route element={<ProtectedRoute />}>
-                        <Route element={<BackendSession />}>
-                            <Route element={<AppLayout />}>
-                                <Route
-                                    path="/app"
-                                    element={<Navigate to="/app/upload" replace />}
-                                />
+                    {/* Global Accessibility Toolbar */}
+                    <AccessibilityToolbar />
 
-                                <Route
-                                    path="/app/datasets"
-                                    element={<MyDatasets />}
-                                />
-                                <Route
-                                    path="/app/support"
-                                    element={<SupportCenter />}
-                                />
+                    <Routes>
 
-                                {/* Dataset workflow pages */}
-                                <Route element={<WorkflowLayout />}>
+                        {/* Public pages */}
+                        <Route path="/" element={<Landing />} />
+                        <Route path="/login" element={<Auth />} />
+                        <Route path="/register" element={<Auth />} />
+
+
+                        {/* Login-protected application */}
+                        <Route element={<ProtectedRoute />}>
+
+                            {/* Normal User Application */}
+                            <Route element={<BackendSession />}>
+
+                                <Route element={<AppLayout />}>
+
                                     <Route
-                                        path="/app/upload"
-                                        element={<Upload />}
+                                        path="/app"
+                                        element={
+                                            <Navigate
+                                                to="/app/upload"
+                                                replace
+                                            />
+                                        }
                                     />
 
                                     <Route
-                                        path="/app/d/:id/overview"
-                                        element={<Overview />}
+                                        path="/app/datasets"
+                                        element={<MyDatasets />}
                                     />
 
                                     <Route
-                                        path="/app/d/:id/clean/auto"
-                                        element={<AutoClean />}
+                                        path="/app/datasets/:id/view"
+                                        element={<DatasetDetails />}
                                     />
 
                                     <Route
-                                        path="/app/d/:id/cleaning/guided"
-                                        element={<GuidedCleaning />}
+                                        path="/app/support"
+                                        element={<SupportCenter />}
                                     />
 
-                                    <Route
-                                        path="/app/d/:id/expert"
-                                        element={<Expert />}
-                                    />
 
-                                    <Route
-                                    path="/app/d/:id/models"
-                                    element={<ModelRecommendations />}
-                                    />
+                                    {/* Dataset Workflow */}
+                                    <Route element={<WorkflowLayout />}>
 
-                                    <Route
-                                    path="/app/d/:id/models/results"
-                                    element={<ModelResults />}
-                                    />
+                                        <Route
+                                            path="/app/upload"
+                                            element={<Upload />}
+                                        />
 
-                                    <Route
-                                    path="/app/d/:id/clean/results"
-                                    element={<CleaningResults />}
-                                    />
+                                        <Route
+                                            path="/app/d/:id/overview"
+                                            element={<Overview />}
+                                        />
+
+                                        <Route
+                                            path="/app/d/:id/clean/auto"
+                                            element={<AutoClean />}
+                                        />
+
+                                        <Route
+                                            path="/app/d/:id/cleaning/guided"
+                                            element={<GuidedCleaning />}
+                                        />
+
+                                        <Route
+                                            path="/app/d/:id/clean/results"
+                                            element={<CleaningResults />}
+                                        />
+
+                                        <Route
+                                            path="/app/d/:id/expert"
+                                            element={<Expert />}
+                                        />
+
+                                        <Route
+                                            path="/app/d/:id/models"
+                                            element={<ModelRecommendations />}
+                                        />
+
+                                        <Route
+                                            path="/app/d/:id/models/results"
+                                            element={<ModelResults />}
+                                        />
+
+                                    </Route>
 
                                 </Route>
+
                             </Route>
 
+
+                            {/* Admin Application */}
                             <Route element={<AdminRoute />}>
-                                <Route element={<AdminLayout />}>
-                                    <Route path="/admin" element={<AdminDashboard />} />
-                                    <Route path="/admin/users" element={<AdminDataPage />} />
-                                    <Route path="/admin/datasets" element={<AdminDataPage />} />
-                                    <Route path="/admin/usage" element={<AdminDataPage />} />
-                                    <Route path="/admin/health" element={<AdminHealthPage />} />
-                                    <Route path="/admin/audit-logs" element={<AdminAuditPage />} />
-                                    <Route path="/admin/support" element={<AdminSupportPage />} />
-                                </Route>
-                            </Route>
-                        </Route>
-                    </Route>
 
-                    <Route path="*" element={<NotFound />} />
-                </Routes>
+                                <Route element={<AdminLayout />}>
+
+                                    <Route
+                                        path="/admin"
+                                        element={<AdminDashboard />}
+                                    />
+
+                                    <Route
+                                        path="/admin/users"
+                                        element={<AdminDataPage />}
+                                    />
+
+                                    <Route
+                                        path="/admin/datasets"
+                                        element={<AdminDataPage />}
+                                    />
+
+                                    <Route
+                                        path="/admin/usage"
+                                        element={<AdminDataPage />}
+                                    />
+
+                                    <Route
+                                        path="/admin/health"
+                                        element={<AdminHealthPage />}
+                                    />
+
+                                    <Route
+                                        path="/admin/audit-logs"
+                                        element={<AdminAuditPage />}
+                                    />
+
+                                    <Route
+                                        path="/admin/support"
+                                        element={<AdminSupportPage />}
+                                    />
+
+                                </Route>
+
+                            </Route>
+
+                        </Route>
+
+
+                        {/* Not Found */}
+                        <Route path="*" element={<NotFound />} />
+
+                    </Routes>
+
+                </AccessibilityProvider>
             </AuthProvider>
+
         </BrowserRouter>
     );
 }

@@ -17,19 +17,19 @@
 
 .upload-heading span {
     color: #22d3ee;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     letter-spacing: 4px;
     font-weight: bold;
 }
 
 .upload-heading h1 {
-    font-size: 32px;
+    font-size: calc(var(--accessibility-scale, 1) * 32px);
     margin: 15px 0 10px;
 }
 
 .upload-heading p {
     color: #8290a7;
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
 }
 
 .upload-container {
@@ -53,16 +53,16 @@
     color: #22d3ee;
     padding: 13px;
     border-radius: 10px;
-    font-size: 22px;
+    font-size: calc(var(--accessibility-scale, 1) * 22px);
 }
 
 .upload-info strong {
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
 }
 
 .upload-info p {
     color: #8290a7;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     margin-bottom: 0;
 }
 
@@ -88,18 +88,18 @@
     justify-content: center;
     align-items: center;
     color: #22d3ee;
-    font-size: 35px;
+    font-size: calc(var(--accessibility-scale, 1) * 35px);
     margin-bottom: 15px;
 }
 
 .drop-area h2 {
-    font-size: 21px;
+    font-size: calc(var(--accessibility-scale, 1) * 21px);
     font-weight: normal;
 }
 
 .drop-area > p {
     color: #8290a7;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 .browse-button {
@@ -108,7 +108,7 @@
     padding: 14px 24px;
     border-radius: 9px;
     margin-top: 12px;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     font-weight: bold;
     cursor: pointer;
 }
@@ -116,13 +116,13 @@
 .selected-file {
     margin-top: 20px;
     color: #22d3ee;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
 }
 
 .upload-message {
     color: #22d3ee;
     margin-top: 18px;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
 }
 
 .sheet-selection {
@@ -164,16 +164,16 @@
 }
 
 .upload-card span {
-    font-size: 25px;
+    font-size: calc(var(--accessibility-scale, 1) * 25px);
     color: #22d3ee;
 }
 
 .upload-card strong {
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
 }
 
 .upload-card p {
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     color: #8290a7;
     margin-bottom: 0;
 }
@@ -189,7 +189,7 @@
     padding: 13px 18px;
     border-radius: 9px;
     cursor: pointer;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 .back-button {
@@ -216,7 +216,7 @@
     }
 
     .upload-heading h1 {
-        font-size: 25px;
+        font-size: calc(var(--accessibility-scale, 1) * 25px);
     }
 
     .upload-actions {
@@ -413,6 +413,8 @@ select:focus-visible,
     .upload-actions button {
         flex: 1;
     }
+}
+
 /* Daily upload allowance */
 .upload-quota {
     margin-bottom: 15px;

@@ -17,7 +17,7 @@ body {
 }
 
 .brand {
-    font-size: 19px;
+    font-size: calc(var(--accessibility-scale, 1) * 19px);
     font-weight: bold;
     color: #e5edf8;
 }
@@ -43,7 +43,7 @@ body {
     background: #111d34;
     padding: 12px;
     border-radius: 12px;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
 }
 
 .progress-bar {
@@ -58,7 +58,7 @@ body {
 .progress-step {
     color: #69778d;
     text-align: center;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     line-height: 1.7;
     max-width: 140px;
 }

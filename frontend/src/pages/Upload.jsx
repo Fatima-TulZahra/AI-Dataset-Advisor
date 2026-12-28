@@ -349,6 +349,31 @@ export default function Upload() {
                         </div>
                     )}
 
+                                        {usage?.remaining === 0 && (
+                        <div className="upload-limit-alert" role="alert">
+                            <div className="limit-alert-icon">!</div>
+
+                            <div className="limit-alert-content">
+                                <strong>Daily upload limit reached</strong>
+
+                                <p>
+                                    You've used all {usage.limit} uploads available for today.
+                                    You can upload more files when your daily allowance resets.
+                                </p>
+
+                                <div className="limit-alert-footer">
+                                    <span className="limit-used-count">
+                                        {usage.used}/{usage.limit} uploads used
+                                    </span>
+
+                                    <span>
+                                        Resets: {formatResetTime(usage.resets_at)}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
                     {message && (
                         <p
                             className={`upload-message ${
@@ -360,27 +385,6 @@ export default function Upload() {
                         >
                             {message}
                         </p>
-                    {usage?.remaining === 0 ? (
-                        <div className="upload-limit-alert" role="alert">
-                            <div className="limit-alert-icon">!</div>
-                            <div className="limit-alert-content">
-                                <strong>Daily upload limit reached</strong>
-                                <p>
-                                    You've used all {usage.limit} uploads available for today.
-                                    You can upload more files when your daily allowance resets.
-                                </p>
-                                <div className="limit-alert-footer">
-                                    <span className="limit-used-count">
-                                        {usage.used}/{usage.limit} uploads used
-                                    </span>
-                                    <span>
-                                        Resets: {formatResetTime(usage.resets_at)}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    ) : message && (
-                        <p className="upload-message">{message}</p>
                     )}
 
                 </div>

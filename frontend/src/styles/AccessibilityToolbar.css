@@ -5,7 +5,19 @@
     right: 24px;
     bottom: 24px;
     z-index: 10000;
-    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+    line-height: normal !important;
+}
+
+/* Keep toolbar font and spacing independent */
+
+.accessibility-container,
+.accessibility-container * {
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
 }
 
 /* Floating Button */
@@ -168,6 +180,41 @@
     cursor: pointer;
 }
 
+/* Font Dropdown */
+
+.accessibility-font-option {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 15px 0;
+    color: #d7e3ef;
+    font-size: 13px;
+}
+
+.accessibility-select,
+.accessibility-inline-select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(131, 244, 242, 0.3);
+    border-radius: 8px;
+    background: #14263b;
+    color: #f2f7fc;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.accessibility-select:focus,
+.accessibility-inline-select:focus {
+    outline: 2px solid #20d8e9;
+    outline-offset: 2px;
+}
+
+.accessibility-select option,
+.accessibility-inline-select option {
+    background: #14263b;
+    color: #f2f7fc;
+}
+
 /* Audio Button */
 
 .accessibility-action-button {
@@ -185,6 +232,22 @@
 
 .accessibility-action-button:hover {
     background: #1b4053;
+}
+
+.accessibility-audio-button {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #36536b;
+    border-radius: 12px;
+    background: #17263a;
+    color: #80eeee;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.accessibility-audio-button:hover {
+    background: #20354d;
 }
 
 /* Reset Button */
@@ -277,17 +340,15 @@ body.accessibility-high-contrast a {
     border: 2px solid #ffff00 !important;
 }
 
-/* Dyslexia-Friendly Font */
+/* Font Style - Exclude Accessibility Toolbar */
 
-body.accessibility-dyslexia-font,
-body.accessibility-dyslexia-font * {
-    font-family: Arial, Verdana, sans-serif !important;
+body.accessibility-custom-font #root :not(.accessibility-container):not(.accessibility-container *) {
+    font-family: var(--accessibility-font-family) !important;
 }
 
-/* Increased Text Spacing */
+/* Increased Text Spacing - Exclude Accessibility Toolbar */
 
-body.accessibility-text-spacing,
-body.accessibility-text-spacing * {
+body.accessibility-text-spacing #root :not(.accessibility-container):not(.accessibility-container *) {
     letter-spacing: 0.12em !important;
     word-spacing: 0.16em !important;
     line-height: 1.8 !important;
@@ -308,9 +369,8 @@ body.accessibility-text-spacing * {
     transform: translateY(-50%);
 }
 
-
-
 /* Reduce Motion */
+
 body.accessibility-reduce-motion,
 body.accessibility-reduce-motion *,
 body.accessibility-reduce-motion *::before,
@@ -320,7 +380,8 @@ body.accessibility-reduce-motion *::after {
     scroll-behavior: auto !important;
 }
 
-/* Dark scrollbar */
+/* Dark Scrollbar */
+
 .accessibility-panel {
     scrollbar-width: thin;
     scrollbar-color: #52677d #0b1422;
@@ -345,24 +406,8 @@ body.accessibility-reduce-motion *::after {
     background: #718ba5;
 }
 
-/* Audio button */
-.accessibility-audio-button {
-    width: 100%;
-    padding: 15px;
-    border: 1px solid #36536b;
-    border-radius: 12px;
-    background: #17263a;
-    color: #80eeee;
-    font-size: 16px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.accessibility-audio-button:hover {
-    background: #20354d;
-}
-
 /* Checkbox */
+
 .accessibility-option input[type="checkbox"] {
     accent-color: #36dce0;
     cursor: pointer;
@@ -388,35 +433,9 @@ body.accessibility-high-contrast .accessibility-speaking-highlight {
     color: #000000 !important;
     outline: 2px solid #ffffff !important;
 }
-/* Added accessibility controls */
-.accessibility-select,
-.accessibility-inline-select {
-    min-width: 112px;
-    padding: 8px 10px;
-    border: 1px solid rgba(131, 244, 242, 0.3);
-    border-radius: 8px;
-    background: #14263b;
-    color: #f2f7fc;
-    font: inherit;
-}
 
-.accessibility-select {
-    width: 100%;
-}
+/* Link Highlighting */
 
-.accessibility-language-note {
-    margin: 8px 0 0;
-    color: #9aacc1;
-    font-size: 11px;
-    line-height: 1.5;
-}
-
-.accessibility-inline-select {
-    max-width: 132px;
-    font-size: 12px;
-}
-
-/* Link highlighting: anchors, accessible links, and link-style controls */
 body.accessibility-highlight-links a,
 body.accessibility-highlight-links [role="link"],
 body.accessibility-highlight-links .landing-page .landing-nav-link,
@@ -438,7 +457,8 @@ body.accessibility-highlight-links .landing-page .footer-expert-link {
     text-decoration-color: #ffbf00 !important;
 }
 
-/* Keep icons visible while link-style controls are highlighted */
+/* Keep Icons Visible */
+
 body.accessibility-highlight-links .landing-page .landing-nav-link svg,
 body.accessibility-highlight-links .landing-page .landing-login-btn svg,
 body.accessibility-highlight-links .landing-page .landing-signup-btn svg,
@@ -453,38 +473,46 @@ body.accessibility-highlight-links .landing-page .footer-expert-link svg {
 }
 
 /* Grayscale */
+
 body.accessibility-grayscale #root > :not(.accessibility-container) {
     filter: grayscale(1);
 }
 
-/* Large cursor */
+/* Large Cursor */
+
 body.accessibility-large-cursor,
 body.accessibility-large-cursor * {
     cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M8 3 L8 36 L17 27 L24 43 L31 40 L24 24 L38 24 Z' fill='white' stroke='black' stroke-width='3'/%3E%3C/svg%3E") 8 3, auto !important;
 }
 
-/* Color adjustment modes */
+/* Color Adjustment Modes */
+
 body.accessibility-color-dark {
     background-color: #101820 !important;
     color: #f5f7fa !important;
 }
+
 body.accessibility-color-dark #root {
     background-color: #101820;
 }
+
 body.accessibility-color-light {
     background-color: #ffffff !important;
     color: #111827 !important;
 }
+
 body.accessibility-color-invert #root > :not(.accessibility-container) {
     filter: invert(1) hue-rotate(180deg);
 }
+
 body.accessibility-color-invert #root > :not(.accessibility-container) img,
 body.accessibility-color-invert #root > :not(.accessibility-container) video,
 body.accessibility-color-invert #root > :not(.accessibility-container) iframe {
     filter: invert(1) hue-rotate(180deg);
 }
 
-/* Screen mask: keep a circular reading window around the pointer */
+/* Screen Mask */
+
 .accessibility-screen-mask {
     position: fixed;
     inset: 0;
@@ -497,13 +525,16 @@ body.accessibility-color-invert #root > :not(.accessibility-container) iframe {
     );
 }
 
-/* Urdu layout direction for the toolbar itself */
+/* Urdu Layout Direction */
+
 html[dir="rtl"] .accessibility-container {
     direction: rtl;
 }
+
 html[dir="rtl"] .accessibility-panel {
     text-align: right;
 }
+
 html[dir="rtl"] .accessibility-option {
     flex-direction: row;
 }

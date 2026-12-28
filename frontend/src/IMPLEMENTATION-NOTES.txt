@@ -1,0 +1,12 @@
+AI Dataset Advisor frontend source update
+
+Included in this update:
+- English/Urdu language state with localStorage persistence and document lang/dir switching.
+- Urdu font loading and RTL styling for the accessibility panel.
+- Accessibility toggles: color adjustment, grayscale, link highlighting, large cursor, and screen mask.
+- Existing accessibility settings and read-aloud features retained.
+
+Important status note:
+The language infrastructure and accessibility controls are added, but this is NOT yet a complete website translation. The application pages still contain many hard-coded English strings. Those need page-by-page translation through the language dictionary before the Urdu option can honestly be described as translating the entire application.
+
+Copy the contents of this src folder over your frontend/src folder after keeping a backup. This archive contains source files only; it does not include package.json or node_modules.

@@ -45,7 +45,7 @@
 
     margin-bottom: 30px;
 
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 600;
     letter-spacing: 1px;
 }
@@ -131,7 +131,7 @@
     align-items: center;
     justify-content: center;
 
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
     font-weight: 600;
 
     margin-bottom: 12px;
@@ -188,7 +188,7 @@
 ===================================== */
 
 .step-label {
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     max-width: 140px;
 
     line-height: 1.5;
@@ -268,7 +268,7 @@
     }
 
     .workflow-header {
-        font-size: 10px;
+        font-size: calc(var(--accessibility-scale, 1) * 10px);
         margin-bottom: 25px;
     }
 
