@@ -187,7 +187,20 @@ def recommend_models(
                 detail="Trained meta-model bundle not found."
             )
 
-        features = extract_meta_features(X, y, request.task)
+        # features = extract_meta_features(X, y, request.task)
+
+        META_SAMPLE_ROWS = 20000       # must equal the largest size used in the experiments (meta-model v3)
+        X_meta, y_meta = X, y
+        if request.task == "classification":
+            counts = y_meta.value_counts()
+            keep = y_meta.isin(counts[counts >= 5].index)
+            if y_meta[keep].nunique() >= 2:
+                X_meta, y_meta = X_meta[keep], y_meta[keep]
+        if len(X_meta) > META_SAMPLE_ROWS:
+            idx = X_meta.sample(META_SAMPLE_ROWS, random_state=42).index
+            X_meta, y_meta = X_meta.loc[idx], y_meta.loc[idx]
+        features = extract_meta_features(X_meta, y_meta, request.task)
+        
         bundle = meta_model.load_bundle(bundle_path)
         recommendations = meta_model.recommend(bundle, features, k=3)
 
