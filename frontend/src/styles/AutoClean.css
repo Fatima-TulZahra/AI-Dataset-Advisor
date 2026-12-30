@@ -465,6 +465,16 @@
     font-weight: 750;
     cursor: pointer;
     transition: all 0.25s ease;
+    border: 1px solid #22d3ee;
+    background: #22d3ee;
+
+}
+
+.btn-secondary:hover {
+    border-color: #69eafa;
+    background: #69eafa;
+    box-shadow: 0 0 20px #22d3ee30;
+    transform: translateY(-2px);
 }
 
 .btn-primary {
