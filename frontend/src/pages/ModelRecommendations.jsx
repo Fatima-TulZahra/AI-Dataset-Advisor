@@ -817,8 +817,6 @@ const handleRedoTraining = () => {
     type="button"
     className="rec-btn-primary"
     onClick={() => {
- // console.log("Top algorithms:", topAlgorithms);
-  // console.log("First algorithm:", topAlgorithms?.[0]);
 
   completeWorkflowStep(id, 5);
 
