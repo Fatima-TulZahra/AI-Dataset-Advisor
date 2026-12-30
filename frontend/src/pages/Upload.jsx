@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { completeWorkflowStep } from "../utils/workflowProgress.js";
 
 import {
     uploadDataset,
@@ -179,6 +180,9 @@ export default function Upload() {
                     "Dataset ID was not returned by the server."
                 );
             }
+
+            // Mark Upload stage as completed
+            completeWorkflowStep(id, 1);
 
             // Navigate to Dataset Overview
             navigate(`/app/d/${id}/overview`, {
