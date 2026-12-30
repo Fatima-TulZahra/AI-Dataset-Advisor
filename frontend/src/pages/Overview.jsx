@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { request } from "../api/client";
+import { completeWorkflowStep } from "../utils/workflowProgress.js";
 import "../styles/Overview.css";
 
 function FileIcon() {
@@ -29,8 +30,26 @@ function Overview() {
     const filename = location.state?.filename || "Uploaded Dataset";
     const uploadUsage = location.state?.uploadUsage;
 
-    const [profile, setProfile] = useState(null);
-    const [loading, setLoading] = useState(true);
+const handleStartCleaning = (mode) => {
+    if (mode !== "auto" && mode !== "guided") return;
+
+    sessionStorage.setItem(
+        `workflow-cleaning-mode-${datasetId}`,
+        mode
+    );
+
+    completeWorkflowStep(datasetId, 2);
+
+    if (mode === "guided") {
+        navigate(`/app/d/${datasetId}/cleaning/guided`);
+    } else {
+        navigate(`/app/d/${datasetId}/clean/auto`);
+    }
+};
+
+const [profile, setProfile] = useState(null);
+
+const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [retryCount, setRetryCount] = useState(0);
 
@@ -362,9 +381,10 @@ function Overview() {
                         <button
                             type="button"
                             className="guided-button primary"
-                            onClick={() =>
-                                navigate(`/app/d/${datasetId}/cleaning/guided`)
-                            }
+                            onClick={() => handleStartCleaning("guided")}
+                            // onClick={() =>
+                            //     navigate(`/app/d/${datasetId}/cleaning/guided`)
+                            // }
                         >
                             Start guided cleaning
                             <span className="button-arrow">-&gt;</span>
@@ -373,19 +393,10 @@ function Overview() {
                         <button
                             type="button"
                             className="guided-button secondary"
-                            onClick={() => navigate(`/app/d/${datasetId}/clean/auto`)}
+                            onClick={() => handleStartCleaning("auto")}
                         >
                             Auto Clean
-                        </button>
-
-                        <button
-                            type="button"
-                            className="guided-button secondary"
-                            onClick={() => navigate(`/app/d/${datasetId}/expert`)}
-                        >
-                            Talk to a Data Expert
-                        </button>
-
+                            </button>
                         <div className="original-file-note">
                             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-3Z" />
@@ -398,6 +409,6 @@ function Overview() {
             </div>
         </main>
     );
-}
 
+}
 export default Overview;
