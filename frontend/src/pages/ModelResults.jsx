@@ -15,6 +15,7 @@ import {
   Layers3,
 } from 'lucide-react';
 import '../styles/ModelResults.css';
+import { completeWorkflowStep } from '../utils/workflowProgress.js';
 
 export default function ModelResults() {
   const { id } = useParams();
@@ -41,6 +42,17 @@ useEffect(() => {
     datasetInfo,
     recommendedModel,
   } = location.state || {};
+
+  useEffect(() => {
+    const hasValidResults =
+        Boolean(trainingResults) &&
+        Array.isArray(trainingResults.results) &&
+        trainingResults.results.length > 0;
+
+    if (hasValidResults) {
+        completeWorkflowStep(id, 6);
+    }
+}, [id, trainingResults]);
 
   if (!trainingResults) {
     return (
