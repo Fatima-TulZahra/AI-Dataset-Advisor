@@ -104,15 +104,18 @@ function WorkflowLayout() {
         currentStep = 2;
     } else if (
         path.includes("/clean/auto") ||
-        path.includes("/cleaning/guided")
+        path.includes("/cleaning/guided") ||
+        path.includes("/expert")
     ) {
         currentStep = 3;
     } else if (path.includes("/clean/results")) {
         currentStep = 4;
-    } else if (path.includes("/recommendations") || path.includes("/models")) {
-        currentStep = 5;
-    } else if (path.includes("/download")) {
+    } else if (path.includes("/models/results")) {
         currentStep = 6;
+    } else if (
+        path.includes("/models") ||
+        path.includes("/recommendations")) {
+        currentStep = 5;
     }
 
     return (
