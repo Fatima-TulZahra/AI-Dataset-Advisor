@@ -54,15 +54,6 @@ useEffect(() => {
   }
 }, [id, location.state]);
 
-  // const {
-  //   source,
-  //   cleanResult,
-  //   reviewResult,
-  //   applyResult,
-  //   preview,
-  //   skippedSuggestions = [],
-  // } = location.state || {};
-
  const actionLabels = {
   drop_duplicates: "Remove duplicate rows",
   drop_column: "Remove column",
@@ -111,11 +102,6 @@ useEffect(() => {
         preview?.initial?.missing_cells ??
         preview?.initial_snapshot?.missing_cells
     );
-  // const missingBefore = isAuto
-  //   ? cleanResult?.initial_snapshot?.missing_cells
-  //   : preview?.initial?.missing_cells;
-  //     preview?.initial_snapshot?.missing_cells;
-
   const missingAfter = isAuto
     ? reviewResult?.missing_cells ?? cleanResult?.missing_cells
     : applyResult?.missing_cells;
