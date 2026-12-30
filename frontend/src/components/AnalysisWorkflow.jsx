@@ -1,85 +1,212 @@
-import React from "react";
-import "../Styles/AnalysisWorkflow.css";
+
+import React, { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { Check } from "lucide-react";
+import {
+    getWorkflowProgress,
+} from "../utils/workflowProgress.js";
+import "../styles/AnalysisWorkflow.css";
+
+const steps = [
+    { id: 1, label: "Upload Dataset", shortLabel: "Upload" },
+    { id: 2, label: "Overview", shortLabel: "Overview" },
+    { id: 3, label: "Cleaning", shortLabel: "Cleaning" },
+    { id: 4, label: "Cleaning Results", shortLabel: "Clean Results" },
+    { id: 5, label: "Recommendations", shortLabel: "Recommendations" },
+    { id: 6, label: "Model Results", shortLabel: "Model Results" },
+];
 
 export default function AnalysisWorkflow({ currentStep = 1 }) {
+    const navigate = useNavigate();
+    const { id } = useParams();
 
-    const steps = [
-        { id: 1, label: "Upload Dataset" },
-        { id: 2, label: "Overview" },
-        { id: 3, label: "Cleaning Method" },
-        { id: 4, label: "Cleaning Results" },
-        { id: 5, label: "Algorithm Recommendations\n& Results" },
-        { id: 6, label: "Download Datasets" },
-    ];
+    const [completedSteps, setCompletedSteps] = useState([]);
 
-    // Validate current step
-    const activeStep = Math.min(
-        Math.max(Number(currentStep) || 1, 1),
-        6
+    useEffect(() => {
+        setCompletedSteps(getWorkflowProgress(id));
+
+        const handleProgressUpdate = (event) => {
+            if (event.detail?.datasetId === id) {
+                setCompletedSteps(
+                    event.detail.completedSteps || []
+                );
+            }
+        };
+
+        window.addEventListener(
+            "workflow-progress-updated",
+            handleProgressUpdate
+        );
+
+        return () => {
+            window.removeEventListener(
+                "workflow-progress-updated",
+                handleProgressUpdate
+            );
+        };
+    }, [id]);
+
+    const normalizedCompletedSteps = new Set(
+        completedSteps
+            .map(Number)
+            .filter(
+                (step) =>
+                    Number.isInteger(step) &&
+                    step >= 1 &&
+                    step <= 6
+            )
     );
 
-    return (
-        <div className="workflow-container">
+    const completedCount = normalizedCompletedSteps.size;
 
-            {/* Header Section */}
+    const getStepPath = (stepId) => {
+        if (stepId === 1) {
+            return "/app/upload";
+        }
+
+        if (!id) {
+            return null;
+        }
+
+        switch (stepId) {
+            case 2:
+                return `/app/d/${id}/overview`;
+
+            case 3: {
+                const selectedMode = sessionStorage.getItem(
+                    `workflow-cleaning-mode-${id}`
+                );
+
+                return selectedMode === "guided"
+                    ? `/app/d/${id}/cleaning/guided`
+                    : `/app/d/${id}/clean/auto`;
+            }
+
+            case 4:
+                return `/app/d/${id}/clean/results`;
+
+            case 5:
+                return `/app/d/${id}/models`;
+
+            case 6:
+                return `/app/d/${id}/models/results`;
+
+            default:
+                return null;
+        }
+    };
+
+    const handleStepClick = (stepId) => {
+        const targetPath = getStepPath(stepId);
+
+        if (targetPath) {
+            navigate(targetPath);
+        }
+    };
+
+    return (
+        <section className="workflow-container">
 
             <div className="workflow-header">
-                <span className="workflow-title">
-                    ANALYSIS WORKFLOW
-                </span>
+                <div>
+                    <div className="workflow-heading">
+                        <span>DATASET ANALYSIS</span>
+                        <span className="workflow-divider">/</span>
+                        <span className="workflow-heading-muted">
+                            WORKFLOW
+                        </span>
+                    </div>
 
-                <span className="workflow-step-counter">
-                    STEP {String(activeStep).padStart(2, "0")} / 06
-                </span>
+                    <p className="workflow-subtitle">
+                        Follow your analysis journey or select a stage to navigate.
+                    </p>
+                </div>
+
+                <div className="workflow-progress-info">
+                    <span>STAGES COMPLETED</span>
+                    <strong>
+                        {completedCount}
+                        <small> / 6</small>
+                    </strong>
+                </div>
             </div>
 
-            {/* Timeline Section */}
+            <div className="workflow-track">
 
-            <div className="timeline">
+                <div
+                    className="workflow-base-line"
+                    aria-hidden="true"
+                />
 
                 {steps.map((step, index) => {
+                    const isCompleted =
+                        normalizedCompletedSteps.has(step.id);
 
-                    let status = "pending";
+                    const isActive =
+                        Number(currentStep) === step.id;
 
-                    if (step.id < activeStep) {
-                        status = "completed";
-                    } else if (step.id === activeStep) {
-                        status = "active";
-                    }
+                    const connectorCompleted =
+                        index > 0 &&
+                        normalizedCompletedSteps.has(
+                            steps[index - 1].id
+                        );
+
+                    const stepClasses = [
+                        "workflow-step",
+                        isCompleted ? "completed" : "",
+                        isActive ? "active" : "",
+                        !isCompleted && !isActive ? "pending" : "",
+                    ]
+                        .filter(Boolean)
+                        .join(" ");
 
                     return (
-                        <div key={step.id} className="timeline-item">
+                        <div className="workflow-item" key={step.id}>
 
-                            {/* Connector Line */}
-
-                            {index !== 0 && (
+                            {index > 0 && (
                                 <div
-                                    className={`connector-line ${
-                                        step.id <= activeStep
-                                            ? "line-active"
-                                            : ""
+                                    className={`workflow-connector ${
+                                        connectorCompleted ? "completed" : ""
                                     }`}
+                                    aria-hidden="true"
                                 />
                             )}
 
-                            {/* Circle / Icon */}
+                            <button
+                                type="button"
+                                className={stepClasses}
+                                onClick={() => handleStepClick(step.id)}
+                                aria-current={
+                                    isActive ? "step" : undefined
+                                }
+                                aria-label={`Open ${step.label}${
+                                    isCompleted ? ", completed" : ""
+                                }`}
+                                title={`Open ${step.label}`}
+                            >
+                                <span className="workflow-node">
+                                    {isCompleted ? (
+                                        <Check
+                                            size={19}
+                                            strokeWidth={3}
+                                        />
+                                    ) : (
+                                        <span>{step.id}</span>
+                                    )}
+                                </span>
 
-                            <div className={`step-circle ${status}`}>
+                                <span className="workflow-step-name">
+                                    {step.shortLabel}
+                                </span>
 
-                                {status === "completed" ? (
-                                    <Check size={16} strokeWidth={3} />
-                                ) : (
-                                    <span>{step.id}</span>
-                                )}
-
-                            </div>
-
-                            {/* Step Label */}
-
-                            <div className={`step-label ${status}`}>
-                                {step.label}
-                            </div>
+                                <span className="workflow-step-status">
+                                    {isCompleted
+                                        ? "COMPLETED"
+                                        : isActive
+                                            ? "CURRENT STAGE"
+                                            : "OPEN STAGE"}
+                                </span>
+                            </button>
 
                         </div>
                     );
@@ -87,6 +214,17 @@ export default function AnalysisWorkflow({ currentStep = 1 }) {
 
             </div>
 
-        </div>
+            <div className="workflow-footer">
+                <span className="workflow-completion-text">
+                    <span className="workflow-footer-dot" />
+                    {completedCount} of 6 stages completed
+                </span>
+
+                <span className="workflow-navigation-hint">
+                    Select any stage to navigate
+                </span>
+            </div>
+
+        </section>
     );
 }
