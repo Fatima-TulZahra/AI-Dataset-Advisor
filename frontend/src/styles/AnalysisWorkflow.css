@@ -384,11 +384,17 @@
         height: 102px;
     }
 
-    .workflow-base-line,
-    .workflow-connector {
-        top: 24px;
-    }
+    .workflow-base-line {
+    top: 27px;
+    left: 62.5px;
+    right: auto;
+    width: 625px;
 }
+
+.workflow-connector {
+    top: 27px;
+}
+
 
 @media (max-width: 480px) {
     .workflow-header {
