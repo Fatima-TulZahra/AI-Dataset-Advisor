@@ -1,4 +1,4 @@
-﻿@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
 
 .overview-page {
     min-height: calc(100vh - 76px);
@@ -32,7 +32,7 @@
     align-items: center;
     gap: 10px;
     color: #91a3b9;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 800;
     letter-spacing: 2px;
 }
@@ -59,7 +59,7 @@
     gap: 10px;
     min-width: 0;
     color: #6f8299;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 600;
 }
 
@@ -88,7 +88,7 @@
     background: #101d30;
     border: 1px solid rgba(160, 190, 220, 0.2);
     border-radius: 50%;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     font-weight: 700;
 }
 
@@ -174,7 +174,7 @@
     background: rgba(55, 214, 155, 0.08);
     border: 1px solid rgba(55, 214, 155, 0.15);
     border-radius: 30px;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 700;
 }
 
@@ -187,7 +187,7 @@
 
 .dataset-meta-label {
     color: #748aa2;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 700;
     letter-spacing: 1.5px;
 }
@@ -196,7 +196,7 @@
     overflow: hidden;
     margin: 0 0 6px;
     color: #f2f7fc;
-    font-size: clamp(22px, 3vw, 30px);
+    font-size: calc(var(--accessibility-scale, 1) * clamp(22px, 3vw, 30px));
     font-weight: 800;
     letter-spacing: -0.8px;
     text-overflow: ellipsis;
@@ -206,7 +206,7 @@
 .dataset-title-copy p {
     margin: 0;
     color: #91a3b9;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 /* Statistics */
@@ -249,7 +249,7 @@
 
 .stat-label {
     color: #9aacc1;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 1.2px;
 }
@@ -294,7 +294,7 @@
 .overview-stat-card h2 {
     margin: 17px 0 5px;
     color: #f2f7fc;
-    font-size: clamp(23px, 2.5vw, 29px);
+    font-size: calc(var(--accessibility-scale, 1) * clamp(23px, 2.5vw, 29px));
     font-weight: 800;
     letter-spacing: -0.8px;
     overflow-wrap: anywhere;
@@ -303,7 +303,7 @@
 .overview-stat-card p {
     margin: 0;
     color: #8296ac;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     line-height: 1.6;
 }
 
@@ -340,7 +340,7 @@
 .panel-heading h2 {
     margin: 0;
     color: #f2f7fc;
-    font-size: 17px;
+    font-size: calc(var(--accessibility-scale, 1) * 17px);
     font-weight: 750;
 }
 
@@ -350,14 +350,14 @@
     background: rgba(32, 216, 233, 0.08);
     border: 1px solid rgba(32, 216, 233, 0.13);
     border-radius: 20px;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 700;
 }
 
 .panel-heading p {
     margin: 8px 0 0;
     color: #91a3b9;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.6;
 }
 
@@ -370,14 +370,14 @@
     width: 100%;
     border-collapse: collapse;
     text-align: left;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .overview-table th {
     padding: 14px 17px;
     color: #8195aa;
     background: rgba(16, 29, 48, 0.7);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 0.8px;
     white-space: nowrap;
@@ -445,7 +445,7 @@
     color: #a9bdd1;
     background: rgba(160, 190, 220, 0.07);
     border-radius: 6px;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .column-quality {
@@ -454,7 +454,7 @@
     gap: 6px;
     padding: 5px 8px;
     border-radius: 20px;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 700;
 }
 
@@ -486,7 +486,7 @@
     padding: 35px 20px;
     color: #91a3b9;
     text-align: center;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 /* Next step panel */
@@ -522,7 +522,7 @@
 
 .next-panel-eyebrow {
     color: #20d8e9;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 1.5px;
 }
@@ -530,7 +530,7 @@
 .next-panel h2 {
     margin: 9px 0 9px;
     color: #f2f7fc;
-    font-size: 19px;
+    font-size: calc(var(--accessibility-scale, 1) * 19px);
     line-height: 1.4;
     letter-spacing: -0.4px;
 }
@@ -538,7 +538,7 @@
 .next-panel > p {
     margin: 0;
     color: #91a3b9;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.8;
 }
 
@@ -557,7 +557,7 @@
     align-items: center;
     gap: 10px;
     color: #bdcbd9;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .feature-check {
@@ -569,7 +569,7 @@
     color: #83f4f2;
     background: rgba(32, 216, 233, 0.09);
     border-radius: 7px;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
 }
 
@@ -583,7 +583,7 @@
     padding: 0 13px;
     border-radius: 9px;
     font-family: inherit;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 750;
     cursor: pointer;
     transition: transform 0.2s ease, background 0.2s ease;
@@ -607,7 +607,7 @@
 }
 
 .button-arrow {
-    font-size: 15px;
+    font-size: calc(var(--accessibility-scale, 1) * 15px);
 }
 
 .guided-button.secondary {
@@ -621,7 +621,7 @@
     gap: 8px;
     margin-top: 20px;
     color: #8296ac;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     line-height: 1.5;
 }
 
@@ -652,7 +652,7 @@
 }
 
 .overview-state p {
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 .overview-spinner {
@@ -670,7 +670,7 @@
 
 .overview-error h2 {
     color: #f2f7fc;
-    font-size: 20px;
+    font-size: calc(var(--accessibility-scale, 1) * 20px);
 }
 
 .overview-error button {
@@ -714,7 +714,7 @@
     }
 
     .workflow-step {
-        font-size: 9px;
+        font-size: calc(var(--accessibility-scale, 1) * 9px);
     }
 
     .overview-title-section {
@@ -737,7 +737,7 @@
     }
 
     .dataset-title-copy h1 {
-        font-size: 20px;
+        font-size: calc(var(--accessibility-scale, 1) * 20px);
     }
 
     .dataset-meta-label {

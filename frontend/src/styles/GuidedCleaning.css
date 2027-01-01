@@ -13,7 +13,7 @@
     color: var(--gc-text);
     background: var(--gc-bg);
     font-family: Inter, "Segoe UI", Arial, sans-serif;
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
 }
@@ -41,7 +41,7 @@
 .workspace-heading h1 {
     margin: 9px 0;
     color: #f5f8ff;
-    font-size: clamp(32px, 4vw, 44px);
+    font-size: calc(var(--accessibility-scale, 1) * clamp(32px, 4vw, 44px));
     font-weight: 800;
     line-height: 1.15;
     letter-spacing: -1.4px;
@@ -56,7 +56,7 @@
 .dataset-panel-header p {
     margin: 8px 0 0;
     color: var(--gc-muted);
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     line-height: 1.7;
 }
 
@@ -64,7 +64,7 @@
 .dataset-panel-header h2 {
     margin: 7px 0 0;
     color: var(--gc-text);
-    font-size: 19px;
+    font-size: calc(var(--accessibility-scale, 1) * 19px);
     font-weight: 750;
     line-height: 1.35;
     letter-spacing: -0.35px;
@@ -73,7 +73,7 @@
 .recommendation-card h3 {
     margin: 13px 0 7px;
     color: #edf4ff;
-    font-size: 15px;
+    font-size: calc(var(--accessibility-scale, 1) * 15px);
     font-weight: 750;
     line-height: 1.4;
 }
@@ -81,13 +81,13 @@
 .recommendation-reason {
     margin: 7px 0 14px;
     color: #a9b8cb;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     line-height: 1.7;
 }
 
 .recommended-action strong {
     color: #b8eefa;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     font-weight: 650;
     line-height: 1.5;
 }
@@ -95,7 +95,7 @@
 .guided-label,
 .panel-eyebrow {
     color: var(--gc-cyan);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 800;
     letter-spacing: 1.7px;
     line-height: 1.5;
@@ -105,7 +105,7 @@
 .preview-bottom-stats span,
 .change-stat-grid span {
     color: #91a2b9;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 750;
     letter-spacing: 0.8px;
 } 
@@ -131,6 +131,26 @@ input {
     max-width: 760px;
 }
 
+.guided-back {
+    display: block;
+    margin-bottom: 22px;
+    padding: 9px 14px;
+    border: 1px solid var(--gc-border);
+    border-radius: 8px;
+    color: #b4c4d8;
+    background: #101b2d;
+    cursor: pointer;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
+    font-weight: 650;
+    transition: 0.2s ease;
+}
+
+.guided-back:hover {
+    color: var(--gc-cyan);
+    border-color: var(--gc-cyan);
+    transform: translateX(-2px);
+}
+
 .workspace-status {
     display: flex;
     align-items: center;
@@ -140,7 +160,7 @@ input {
     border-radius: 30px;
     color: #62e6b0;
     background: #0c2828;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 800;
     letter-spacing: 1px;
     white-space: nowrap;
@@ -155,6 +175,92 @@ input {
     border-radius: 50%;
     background: #36d99a;
     box-shadow: 0 0 12px #36d99a;
+}
+
+/* =========================================
+   PROGRESS STEPS
+========================================= */
+
+.guided-steps {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 25px;
+    padding: 18px 20px;
+    border: 1px solid #1d2b40;
+    border-radius: 12px;
+    background: var(--gc-panel);
+}
+
+.step-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: max-content;
+    color: #71839b;
+}
+
+.step-item > span {
+    display: grid;
+    width: 33px;
+    height: 33px;
+    place-items: center;
+    border: 1px solid #34445b;
+    border-radius: 50%;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
+    font-weight: 800;
+}
+
+.step-item div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.step-item strong {
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
+    font-weight: 750;
+}
+
+.step-item small {
+    color: #7e90a8;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
+}
+
+.step-item.completed {
+    color: #c6d5e9;
+}
+
+.step-item.completed > span {
+    border-color: #168c70;
+    color: #57e2b0;
+    background: #10372f;
+}
+
+.step-item.current {
+    color: #f2f7ff;
+}
+
+.step-item.current > span {
+    border-color: var(--gc-cyan);
+    color: #07121f;
+    background: var(--gc-cyan);
+    box-shadow: 0 0 15px #22d3ee55;
+}
+
+.step-line {
+    flex: 1;
+    height: 1px;
+    min-width: 15px;
+    background: #29384d;
+}
+
+.completed-line {
+    background: #168c70;
+}
+
+.active-line {
+    background: var(--gc-cyan);
 }
 
 /* =========================================
@@ -191,7 +297,7 @@ input {
     flex-shrink: 0;
     place-items: center;
     border-radius: 10px;
-    font-size: 21px;
+    font-size: calc(var(--accessibility-scale, 1) * 21px);
     font-weight: 800;
 }
 
@@ -218,7 +324,7 @@ input {
 .stat-card h2 {
     margin: 5px 0 0;
     color: #f3f7ff;
-    font-size: 25px;
+    font-size: calc(var(--accessibility-scale, 1) * 25px);
     font-weight: 800;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
@@ -260,7 +366,7 @@ input {
     border-radius: 6px;
     color: #ffb16b;
     background: #30251e;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     white-space: nowrap;
 }
@@ -288,7 +394,7 @@ input {
 
 .suggestion-search > span {
     color: var(--gc-cyan);
-    font-size: 21px;
+    font-size: calc(var(--accessibility-scale, 1) * 21px);
 }
 
 .suggestion-search input {
@@ -299,7 +405,7 @@ input {
     border: none;
     color: #e5f1ff;
     background: transparent;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 .suggestion-search input::placeholder {
@@ -366,7 +472,7 @@ input {
 .severity-badge {
     padding: 5px 8px;
     border-radius: 5px;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     text-transform: uppercase;
 }
@@ -394,7 +500,7 @@ input {
 
 .recommendation-number {
     color: #71849e;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 1px;
 }
@@ -407,7 +513,7 @@ input {
     border-radius: 5px;
     color: #6bd9ed;
     background: #102b3c;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 700;
 }
 
@@ -423,7 +529,7 @@ input {
 
 .recommended-action span {
     color: #8195ad;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     letter-spacing: 1px;
 }
@@ -433,7 +539,7 @@ input {
     justify-content: space-between;
     margin: 10px 0;
     color: #a0b0c4;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .affected-count strong {
@@ -446,7 +552,7 @@ input {
 }
 
 .safety-label {
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 700;
 }
 
@@ -465,7 +571,7 @@ input {
     color: #b8c7da;
     background: #14243a;
     cursor: pointer;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 750;
     transition: 0.2s;
 }
@@ -506,7 +612,7 @@ input {
 .preview-error h3 {
     margin: 10px 0;
     color: #e7f1ff;
-    font-size: 15px;
+    font-size: calc(var(--accessibility-scale, 1) * 15px);
     font-weight: 750;
 }
 
@@ -515,13 +621,13 @@ input {
 .preview-loading p,
 .preview-error p {
     color: #91a2b9;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     line-height: 1.7;
 }
 
 .preview-empty-icon {
     color: var(--gc-cyan);
-    font-size: 40px;
+    font-size: calc(var(--accessibility-scale, 1) * 40px);
 }
 
 /* =========================================
@@ -541,7 +647,7 @@ input {
     border-radius: 20px;
     color: #61e0ae;
     background: #0e2d28;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 800;
     white-space: nowrap;
 }
@@ -568,7 +674,7 @@ input {
     color: #91a2b9;
     background: transparent;
     cursor: pointer;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 700;
 }
 
@@ -591,7 +697,7 @@ input {
     border-radius: 10px;
     color: #07121f;
     background: var(--gc-cyan);
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
 }
 
 /* =========================================
@@ -612,18 +718,18 @@ input {
     align-items: center;
     gap: 10px;
     color: #bdeef5;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .animation-status-top strong {
     flex: 1;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     font-weight: 750;
 }
 
 .animation-status-top > span:last-child {
     color: var(--gc-cyan);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 850;
     font-variant-numeric: tabular-nums;
 }
@@ -674,7 +780,7 @@ input {
     gap: 10px;
     margin-bottom: 12px;
     color: #a0b1c6;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .table-toolbar > div {
@@ -704,7 +810,7 @@ input {
     border-collapse: separate;
     border-spacing: 0;
     color: #bdcce0;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     text-align: left;
 }
 
@@ -720,7 +826,7 @@ input {
         #183149 0%,
         #13253a 100%
     );
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 850;
     letter-spacing: 0.35px;
     white-space: nowrap;
@@ -781,7 +887,7 @@ input {
     display: block;
     margin-top: 4px;
     color: #51dcae;
-    font-size: 8px;
+    font-size: calc(var(--accessibility-scale, 1) * 8px);
     font-weight: 900;
     letter-spacing: 0.8px;
 }
@@ -789,7 +895,7 @@ input {
 .table-footer {
     padding: 11px 2px 0;
     color: #8496ad;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 /* =========================================
@@ -823,7 +929,7 @@ input {
 .change-stat-grid strong,
 .preview-bottom-stats strong {
     color: #edf5ff;
-    font-size: 21px;
+    font-size: calc(var(--accessibility-scale, 1) * 21px);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
 } 
@@ -831,7 +937,7 @@ input {
 .changes-panel h3 {
     margin: 23px 0 12px;
     color: #e6f0ff;
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
     font-weight: 750;
 }
 
@@ -841,7 +947,7 @@ input {
     border-radius: 7px;
     color: #b4c3d5;
     background: #101e31;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.7;
 }
 
@@ -860,7 +966,7 @@ input {
     border: 1px solid #293a50;
     border-radius: 7px;
     background: #101e31;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .change-column {
@@ -894,7 +1000,7 @@ input {
 .removed-column {
     margin-top: 12px;
     color: #ffb77b;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     overflow-wrap: anywhere;
 }
 
@@ -912,7 +1018,7 @@ input {
 }
 
 .preview-bottom-stats strong {
-    font-size: 18px;
+    font-size: calc(var(--accessibility-scale, 1) * 18px);
 }
 
 /* =========================================
@@ -934,7 +1040,7 @@ input {
 .apply-workspace h2 {
     margin: 8px 0 5px;
     color: #f0f7ff;
-    font-size: 19px;
+    font-size: calc(var(--accessibility-scale, 1) * 19px);
     font-weight: 750;
     letter-spacing: -0.3px;
 }
@@ -942,7 +1048,7 @@ input {
 .apply-workspace p {
     margin: 0;
     color: #a1b2c6;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     line-height: 1.7;
 }
 
@@ -957,7 +1063,7 @@ input {
     color: #07121f;
     background: var(--gc-cyan);
     cursor: pointer;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 850;
     text-decoration: none;
     white-space: nowrap;
@@ -989,7 +1095,7 @@ input {
     border-radius: 8px;
     color: #ffaaaa;
     background: #321b25;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     line-height: 1.6;
 }
 
@@ -1022,21 +1128,21 @@ input {
     border-radius: 50%;
     color: #06251d;
     background: #54dfac;
-    font-size: 20px;
+    font-size: calc(var(--accessibility-scale, 1) * 20px);
     font-weight: 900;
 }
 
 .result-heading h2 {
     margin: 0;
     color: #a4f4d5;
-    font-size: 19px;
+    font-size: calc(var(--accessibility-scale, 1) * 19px);
     font-weight: 800;
 }
 
 .result-heading p {
     margin: 5px 0 0;
     color: #b1c9c4;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     line-height: 1.6;
 }
 
@@ -1053,13 +1159,13 @@ input {
     border-radius: 8px;
     color: #ffcf9d;
     background: #332719;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     line-height: 1.7;
 }
 
 .manual-review-list h3 {
     margin: 0 0 9px;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
 }
 
 .manual-review-list p {
@@ -1074,7 +1180,7 @@ input {
     max-width: 1600px;
     margin: 17px auto 0;
     color: #8495aa;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.6;
     text-align: center;
 }
@@ -1097,13 +1203,13 @@ input {
 
 .guided-loading h2 {
     margin: 18px 0 6px;
-    font-size: 20px;
+    font-size: calc(var(--accessibility-scale, 1) * 20px);
     font-weight: 750;
 }
 
 .guided-loading p {
     color: #91a2b9;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
 }
 
 .guided-loading button {
@@ -1175,11 +1281,11 @@ input {
     }
 
     .step-item strong {
-        font-size: 9px;
+        font-size: calc(var(--accessibility-scale, 1) * 9px);
     }
 
     .step-item small {
-        font-size: 8px;
+        font-size: calc(var(--accessibility-scale, 1) * 8px);
     }
 
     .step-line {
@@ -1244,11 +1350,11 @@ input {
     }
 
     .stat-card span {
-        font-size: 9px;
+        font-size: calc(var(--accessibility-scale, 1) * 9px);
     }
 
     .stat-card h2 {
-        font-size: 21px;
+        font-size: calc(var(--accessibility-scale, 1) * 21px);
     }
 
     .recommendation-footer {
@@ -1289,7 +1395,7 @@ input {
     color: #07121f;
     background: #22d3ee;
     cursor: pointer;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 850;
     font-family: inherit;
     transition: 0.2s ease;

@@ -1,4 +1,4 @@
-﻿@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
 
 .app-header {
     position: sticky;
@@ -60,11 +60,11 @@
     flex-direction: column;
     line-height: 1.1;
     letter-spacing: 1.7px;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .app-header .landing-logo-text strong {
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 900;
     letter-spacing: 2px;
 }
@@ -72,7 +72,7 @@
 .app-header .landing-logo-text span {
     margin-top: 4px;
     color: #20d8e9;
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     font-weight: 700;
     letter-spacing: 3px;
 }
@@ -94,7 +94,7 @@
     padding: 0 16px;
     color: #9aacc1;
     font-family: inherit;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     font-weight: 600;
     text-decoration: none;
     transition: color 0.2s ease, background 0.2s ease;
@@ -137,7 +137,7 @@
     background: rgba(16, 29, 48, 0.65);
     border: 1px solid rgba(160, 190, 220, 0.13);
     border-radius: 30px;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     white-space: nowrap;
 }
 
@@ -182,7 +182,7 @@
     color: #071522;
     background: linear-gradient(135deg, #83f4f2, #20d8e9);
     border-radius: 11px;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     font-weight: 800;
 }
 
@@ -197,7 +197,7 @@
     max-width: 125px;
     overflow: hidden;
     color: #edf5fb;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 650;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -205,7 +205,7 @@
 
 .app-header .account-label {
     color: #7f93aa;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .app-header .account-chevron {
@@ -258,7 +258,7 @@
 .app-header .dropdown-user strong {
     overflow: hidden;
     color: #f2f7fc;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -266,7 +266,7 @@
 .app-header .dropdown-user > div span {
     overflow: hidden;
     color: #91a3b9;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -293,7 +293,7 @@
     border: none;
     border-radius: 9px;
     font-family: inherit;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     text-align: left;
     cursor: pointer;
     transition: background 0.2s ease;
@@ -320,7 +320,7 @@
 .app-header .logout-error {
     margin: 5px 5px 8px;
     color: #ff9292;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 @media (max-width: 900px) {
@@ -368,7 +368,7 @@
 
     .app-header .nav-link {
         padding: 0 10px;
-        font-size: 11px;
+        font-size: calc(var(--accessibility-scale, 1) * 11px);
     }
 
     .app-header .account-btn {

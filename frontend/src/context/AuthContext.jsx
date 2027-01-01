@@ -29,10 +29,9 @@ export function AuthProvider({ children }) {
         return authenticatedUser;
     };
 
+    // Registration creates the account; the user signs in on the login page.
     const signup = async (name, email, password) => {
-        const authenticatedUser = await authApi.register(name, email, password);
-        setUser(authenticatedUser);
-        return authenticatedUser;
+        return await authApi.register(name, email, password);
     };
 
     const logout = async () => {

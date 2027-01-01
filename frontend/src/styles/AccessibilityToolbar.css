@@ -1,0 +1,540 @@
+/* Accessibility Toolbar */
+
+.accessibility-container {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 10000;
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+    line-height: normal !important;
+}
+
+/* Keep toolbar font and spacing independent */
+
+.accessibility-container,
+.accessibility-container * {
+    font-family: Inter, "Segoe UI", Arial, sans-serif !important;
+    letter-spacing: normal !important;
+    word-spacing: normal !important;
+}
+
+/* Floating Button */
+
+.accessibility-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 19px;
+    border: 1px solid rgba(131, 244, 242, 0.35);
+    border-radius: 50px;
+    background: #10263a;
+    color: #83f4f2;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    transition: all 0.25s ease;
+}
+
+.accessibility-toggle:hover {
+    background: #16364c;
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(32, 216, 233, 0.2);
+}
+
+.accessibility-icon {
+    font-size: 21px;
+}
+
+/* Main Panel */
+
+.accessibility-panel {
+    position: absolute;
+    right: 0;
+    bottom: 65px;
+    width: 320px;
+    max-height: 75vh;
+    overflow-y: auto;
+    padding: 20px;
+    border: 1px solid rgba(131, 244, 242, 0.2);
+    border-radius: 16px;
+    background: #0b1424;
+    color: #f2f7fc;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.5);
+    animation: accessibilityPanelOpen 0.25s ease;
+}
+
+@keyframes accessibilityPanelOpen {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Panel Header */
+
+.accessibility-panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-bottom: 15px;
+    border-bottom: 1px solid rgba(160, 190, 220, 0.15);
+}
+
+.accessibility-panel-header h3 {
+    margin: 0;
+    color: #83f4f2;
+    font-size: 19px;
+}
+
+.accessibility-panel-header p {
+    margin: 5px 0 0;
+    color: #9aacc1;
+    font-size: 12px;
+}
+
+.accessibility-close {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #f2f7fc;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.accessibility-close:hover {
+    background: rgba(131, 244, 242, 0.1);
+    color: #83f4f2;
+}
+
+/* Sections */
+
+.accessibility-section {
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(160, 190, 220, 0.12);
+}
+
+.accessibility-section h4 {
+    margin: 0 0 12px;
+    color: #83f4f2;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Font Size Controls */
+
+.accessibility-button-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.accessibility-button-group button {
+    width: 45px;
+    height: 36px;
+    border: 1px solid rgba(131, 244, 242, 0.25);
+    border-radius: 8px;
+    background: #14263b;
+    color: #83f4f2;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.accessibility-button-group button:hover {
+    background: #1b4053;
+}
+
+.accessibility-button-group span {
+    color: #f2f7fc;
+    font-size: 14px;
+}
+
+/* Toggle Options */
+
+.accessibility-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 13px 0;
+    color: #d7e3ef;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.accessibility-option input {
+    width: 17px;
+    height: 17px;
+    accent-color: #20d8e9;
+    cursor: pointer;
+}
+
+/* Font Dropdown */
+
+.accessibility-font-option {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 15px 0;
+    color: #d7e3ef;
+    font-size: 13px;
+}
+
+.accessibility-select,
+.accessibility-inline-select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid rgba(131, 244, 242, 0.3);
+    border-radius: 8px;
+    background: #14263b;
+    color: #f2f7fc;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.accessibility-select:focus,
+.accessibility-inline-select:focus {
+    outline: 2px solid #20d8e9;
+    outline-offset: 2px;
+}
+
+.accessibility-select option,
+.accessibility-inline-select option {
+    background: #14263b;
+    color: #f2f7fc;
+}
+
+/* Audio Button */
+
+.accessibility-action-button {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid rgba(131, 244, 242, 0.25);
+    border-radius: 8px;
+    background: #14263b;
+    color: #83f4f2;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.accessibility-action-button:hover {
+    background: #1b4053;
+}
+
+.accessibility-audio-button {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #36536b;
+    border-radius: 12px;
+    background: #17263a;
+    color: #80eeee;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.accessibility-audio-button:hover {
+    background: #20354d;
+}
+
+/* Reset Button */
+
+.accessibility-footer {
+    padding-top: 16px;
+}
+
+.accessibility-reset {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid rgba(255, 120, 120, 0.3);
+    border-radius: 8px;
+    background: rgba(255, 100, 100, 0.08);
+    color: #ffaaaa;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.accessibility-reset:hover {
+    background: rgba(255, 100, 100, 0.16);
+}
+
+/* Keyboard Focus */
+
+.accessibility-container button:focus-visible,
+.accessibility-container input:focus-visible {
+    outline: 2px solid #20d8e9;
+    outline-offset: 3px;
+}
+
+/* Smaller Screens */
+
+@media (max-width: 520px) {
+    .accessibility-container {
+        right: 14px;
+        bottom: 14px;
+    }
+
+    .accessibility-toggle {
+        padding: 11px 15px;
+        font-size: 12px;
+    }
+
+    .accessibility-panel {
+        width: min(320px, calc(100vw - 28px));
+        max-height: 70vh;
+    }
+}
+
+/* Reduced Motion */
+
+@media (prefers-reduced-motion: reduce) {
+    .accessibility-panel {
+        animation: none;
+    }
+
+    .accessibility-toggle {
+        transition: none;
+    }
+}
+
+/* =========================================
+   GLOBAL ACCESSIBILITY EFFECTS
+========================================= */
+
+/* Font Size */
+
+body {
+    font-size: var(--accessibility-font-size, 100%);
+}
+
+/* High Contrast Mode */
+
+body.accessibility-high-contrast {
+    background: #000 !important;
+    color: #fff !important;
+}
+
+body.accessibility-high-contrast * {
+    color: #fff !important;
+    border-color: #fff !important;
+}
+
+body.accessibility-high-contrast button,
+body.accessibility-high-contrast a {
+    background-color: #000 !important;
+    color: #ffff00 !important;
+    border: 2px solid #ffff00 !important;
+}
+
+/* Font Style - Exclude Accessibility Toolbar */
+
+body.accessibility-custom-font #root :not(.accessibility-container):not(.accessibility-container *) {
+    font-family: var(--accessibility-font-family) !important;
+}
+
+/* Increased Text Spacing - Exclude Accessibility Toolbar */
+
+body.accessibility-text-spacing #root :not(.accessibility-container):not(.accessibility-container *) {
+    letter-spacing: 0.12em !important;
+    word-spacing: 0.16em !important;
+    line-height: 1.8 !important;
+}
+
+/* Reading Ruler */
+
+.accessibility-reading-ruler {
+    position: fixed;
+    left: 0;
+    width: 100%;
+    height: 36px;
+    background: rgba(32, 216, 233, 0.18);
+    border-top: 1px solid rgba(32, 216, 233, 0.7);
+    border-bottom: 1px solid rgba(32, 216, 233, 0.7);
+    pointer-events: none;
+    z-index: 9998;
+    transform: translateY(-50%);
+}
+
+/* Reduce Motion */
+
+body.accessibility-reduce-motion,
+body.accessibility-reduce-motion *,
+body.accessibility-reduce-motion *::before,
+body.accessibility-reduce-motion *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
+
+/* Dark Scrollbar */
+
+.accessibility-panel {
+    scrollbar-width: thin;
+    scrollbar-color: #52677d #0b1422;
+}
+
+.accessibility-panel::-webkit-scrollbar {
+    width: 8px;
+}
+
+.accessibility-panel::-webkit-scrollbar-track {
+    background: #0b1422;
+    border-radius: 10px;
+}
+
+.accessibility-panel::-webkit-scrollbar-thumb {
+    background: #52677d;
+    border-radius: 10px;
+    border: 2px solid #0b1422;
+}
+
+.accessibility-panel::-webkit-scrollbar-thumb:hover {
+    background: #718ba5;
+}
+
+/* Checkbox */
+
+.accessibility-option input[type="checkbox"] {
+    accent-color: #36dce0;
+    cursor: pointer;
+}
+
+/* Highlight While Reading */
+
+.accessibility-speaking-highlight {
+    background: rgba(32, 216, 233, 0.25) !important;
+    color: #ffffff !important;
+    outline: 2px solid #20d8e9 !important;
+    outline-offset: 4px;
+    border-radius: 5px;
+    padding: 3px 5px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+}
+
+/* High Contrast Mode */
+
+body.accessibility-high-contrast .accessibility-speaking-highlight {
+    background: #00ffff !important;
+    color: #000000 !important;
+    outline: 2px solid #ffffff !important;
+}
+
+/* Link Highlighting */
+
+body.accessibility-highlight-links a,
+body.accessibility-highlight-links [role="link"],
+body.accessibility-highlight-links .landing-page .landing-nav-link,
+body.accessibility-highlight-links .landing-page .landing-login-btn,
+body.accessibility-highlight-links .landing-page .landing-signup-btn,
+body.accessibility-highlight-links .landing-page .landing-primary-btn,
+body.accessibility-highlight-links .landing-page .landing-text-btn,
+body.accessibility-highlight-links .landing-page .landing-upload-card,
+body.accessibility-highlight-links .landing-page .landing-about-expert,
+body.accessibility-highlight-links .landing-page .footer-links-column button,
+body.accessibility-highlight-links .landing-page .footer-cta-btn,
+body.accessibility-highlight-links .landing-page .footer-expert-link {
+    outline: 2px solid #ffbf00 !important;
+    outline-offset: 3px !important;
+    background-color: rgba(255, 191, 0, 0.18) !important;
+    color: #ffd24a !important;
+    text-decoration: underline !important;
+    text-decoration-thickness: 2px !important;
+    text-decoration-color: #ffbf00 !important;
+}
+
+/* Keep Icons Visible */
+
+body.accessibility-highlight-links .landing-page .landing-nav-link svg,
+body.accessibility-highlight-links .landing-page .landing-login-btn svg,
+body.accessibility-highlight-links .landing-page .landing-signup-btn svg,
+body.accessibility-highlight-links .landing-page .landing-primary-btn svg,
+body.accessibility-highlight-links .landing-page .landing-text-btn svg,
+body.accessibility-highlight-links .landing-page .landing-upload-card svg,
+body.accessibility-highlight-links .landing-page .landing-about-expert svg,
+body.accessibility-highlight-links .landing-page .footer-cta-btn svg,
+body.accessibility-highlight-links .landing-page .footer-expert-link svg {
+    color: #ffd24a !important;
+    stroke: currentColor;
+}
+
+/* Grayscale */
+
+body.accessibility-grayscale #root > :not(.accessibility-container) {
+    filter: grayscale(1);
+}
+
+/* Large Cursor */
+
+body.accessibility-large-cursor,
+body.accessibility-large-cursor * {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M8 3 L8 36 L17 27 L24 43 L31 40 L24 24 L38 24 Z' fill='white' stroke='black' stroke-width='3'/%3E%3C/svg%3E") 8 3, auto !important;
+}
+
+/* Color Adjustment Modes */
+
+body.accessibility-color-dark {
+    background-color: #101820 !important;
+    color: #f5f7fa !important;
+}
+
+body.accessibility-color-dark #root {
+    background-color: #101820;
+}
+
+body.accessibility-color-light {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+}
+
+body.accessibility-color-invert #root > :not(.accessibility-container) {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+body.accessibility-color-invert #root > :not(.accessibility-container) img,
+body.accessibility-color-invert #root > :not(.accessibility-container) video,
+body.accessibility-color-invert #root > :not(.accessibility-container) iframe {
+    filter: invert(1) hue-rotate(180deg);
+}
+
+/* Screen Mask */
+
+.accessibility-screen-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 9997;
+    pointer-events: none;
+    background: radial-gradient(
+        circle 115px at var(--mask-x, 50%) var(--mask-y, 50%),
+        transparent 0 110px,
+        rgba(0, 0, 0, 0.68) 145px
+    );
+}
+
+/* Urdu Layout Direction */
+
+html[dir="rtl"] .accessibility-container {
+    direction: rtl;
+}
+
+html[dir="rtl"] .accessibility-panel {
+    text-align: right;
+}
+
+html[dir="rtl"] .accessibility-option {
+    flex-direction: row;
+}

@@ -65,3 +65,66 @@ def delete_file(storage_path: str):
     bucket = get_storage_bucket()
 
     return bucket.remove([storage_path])
+
+def list_files_recursive(folder_path: str):
+    """List all files inside a Supabase Storage folder recursively."""
+
+    bucket = get_storage_bucket()
+    file_paths = []
+
+    def scan_folder(current_path):
+        offset = 0
+        limit = 100
+
+        while True:
+            items = bucket.list(
+                current_path,
+                {
+                    "limit": limit,
+                    "offset": offset
+                }
+            )
+
+            if not items:
+                break
+
+            for item in items:
+                name = item.get("name")
+
+                if not name:
+                    continue
+
+                item_path = f"{current_path}/{name}"
+
+                # Supabase folders have no file ID.
+                if item.get("id") is None:
+                    scan_folder(item_path)
+                else:
+                    file_paths.append(item_path)
+
+            if len(items) < limit:
+                break
+
+            offset += limit
+
+    scan_folder(folder_path)
+
+    return file_paths
+
+
+def delete_folder(folder_path: str):
+    """Delete all files inside a Supabase Storage folder."""
+
+    bucket = get_storage_bucket()
+
+    file_paths = list_files_recursive(folder_path)
+
+    if not file_paths:
+        return 0
+
+    # Delete files in batches.
+    for index in range(0, len(file_paths), 100):
+        batch = file_paths[index:index + 100]
+        bucket.remove(batch)
+
+    return len(file_paths)

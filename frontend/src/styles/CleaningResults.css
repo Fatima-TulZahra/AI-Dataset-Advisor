@@ -80,7 +80,7 @@
 .cr-brand-title {
   font-family: var(--font-heading, "Plus Jakarta Sans", sans-serif);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: calc(var(--accessibility-scale, 1) * 1rem);
   letter-spacing: -0.01em;
 }
 
@@ -88,7 +88,7 @@
   display: flex;
   align-items: center;
   gap: 1.75rem;
-  font-size: 0.875rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.875rem);
 }
 
 .cr-nav-link {
@@ -115,7 +115,7 @@
   gap: 0.45rem;
   padding: 0.3rem 0.75rem;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.75rem);
   font-weight: 500;
   background: #081529;
   border: 1px solid rgba(34, 211, 238, 0.25);
@@ -137,7 +137,7 @@
   border-radius: 9999px;
   background: #081529;
   border: 1px solid var(--border, #1E293B);
-  font-size: 0.75rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.75rem);
   color: var(--text, #F8FAFC);
 }
 
@@ -148,7 +148,7 @@
   background-color: #2563EB;
   color: #FFFFFF;
   font-weight: 700;
-  font-size: 0.72rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.72rem);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -215,7 +215,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.72rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.72rem);
   font-weight: 700;
   z-index: 2;
   background-color: #0B162C;
@@ -238,7 +238,7 @@
 
 .cr-step-label {
   margin-top: 0.55rem;
-  font-size: 0.68rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.68rem);
   line-height: 1.25;
   color: var(--muted, #94A3B8);
   max-width: 115px;
@@ -261,14 +261,14 @@
 
 .cr-title {
   font-family: var(--font-heading, "Plus Jakarta Sans", sans-serif);
-  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
+  font-size: calc(var(--accessibility-scale, 1) * clamp(1.45rem, 2.4vw, 1.85rem));
   font-weight: 800;
   letter-spacing: -0.02em;
   margin: 0 0 0.3rem;
 }
 
 .cr-subtitle {
-  font-size: 0.85rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.85rem);
   color: var(--muted, #94A3B8);
   margin: 0;
 }
@@ -281,7 +281,7 @@
 .cr-mode-badge {
   padding: 0.45rem 0.9rem;
   border-radius: 9999px;
-  font-size: 0.72rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.72rem);
   font-weight: 600;
   color: #A5B4FC;
   background: rgba(99, 102, 241, 0.12);
@@ -316,7 +316,7 @@
 }
 
 .cr-stat-eyebrow {
-  font-size: 0.68rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.68rem);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -329,7 +329,7 @@
   gap: 0.3rem;
   padding: 0.2rem 0.65rem;
   border-radius: 9999px;
-  font-size: 0.68rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.68rem);
   font-weight: 600;
   background: rgba(16, 185, 129, 0.14);
   color: #34D399;
@@ -351,7 +351,7 @@
 
 .cr-stat-big {
   font-family: var(--font-heading, "Plus Jakarta Sans", sans-serif);
-  font-size: 2rem;
+  font-size: calc(var(--accessibility-scale, 1) * 2rem);
   font-weight: 800;
   color: var(--text, #F8FAFC);
   line-height: 1;
@@ -362,12 +362,12 @@
 }
 
 .cr-stat-unit {
-  font-size: 0.78rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.78rem);
   color: var(--muted, #94A3B8);
 }
 
 .cr-stat-footer {
-  font-size: 0.78rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.78rem);
   color: var(--muted, #94A3B8);
   margin: 0;
 }
@@ -408,13 +408,13 @@
 
 .cr-section-title {
   font-family: var(--font-heading, "Plus Jakarta Sans", sans-serif);
-  font-size: 1.05rem;
+  font-size: calc(var(--accessibility-scale, 1) * 1.05rem);
   font-weight: 700;
   margin: 0 0 0.25rem;
 }
 
 .cr-section-sub {
-  font-size: 0.76rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.76rem);
   color: var(--muted, #94A3B8);
   margin: 0;
 }
@@ -422,7 +422,7 @@
 .cr-complete-pill {
   padding: 0.25rem 0.7rem;
   border-radius: 9999px;
-  font-size: 0.7rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.7rem);
   font-weight: 600;
   background: rgba(16, 185, 129, 0.14);
   color: #34D399;
@@ -456,7 +456,7 @@
   text-align: center;
   padding: 0.22rem 0.6rem;
   border-radius: 9999px;
-  font-size: 0.68rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.68rem);
   font-weight: 600;
 }
 
@@ -479,13 +479,13 @@
 }
 
 .cr-audit-desc {
-  font-size: 0.82rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.82rem);
   color: #E2E8F0;
 }
 
 .cr-audit-index {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.72rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.72rem);
   color: #475569;
 }
 
@@ -515,7 +515,7 @@
   border: none;
   background-color: var(--action, #22D3EE);
   color: var(--on-action, #030914);
-  font-size: 0.82rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.82rem);
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 0 22px rgba(34, 211, 238, 0.3);
@@ -528,12 +528,12 @@
 }
 
 .cr-file-meta {
-  font-size: 0.75rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.75rem);
   color: var(--muted, #94A3B8);
 }
 
 .cr-next-hint {
-  font-size: 0.75rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.75rem);
   color: var(--muted, #94A3B8);
 }
 
@@ -546,7 +546,7 @@
   border: none;
   background: linear-gradient(90deg, #10B981 0%, #22D3EE 100%);
   color: #030914;
-  font-size: 0.82rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.82rem);
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 0 22px rgba(16, 185, 129, 0.32);
@@ -564,7 +564,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  font-size: 0.74rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.74rem);
   color: var(--muted, #94A3B8);
   margin: 0.25rem 0 0;
   text-align: center;
@@ -640,7 +640,7 @@
 
 .cr-stat-label {
   color: #94A3B8;
-  font-size: 0.75rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.75rem);
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -661,7 +661,7 @@
 
 .cr-stat-comparison strong {
   color: #F8FAFC;
-  font-size: 1.45rem;
+  font-size: calc(var(--accessibility-scale, 1) * 1.45rem);
   font-weight: 800;
   font-family: var(--font-heading, "Plus Jakarta Sans", sans-serif);
 }
@@ -673,7 +673,7 @@
 
 .cr-stat-small {
   color: #64748B;
-  font-size: 0.7rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.7rem);
 }
 
 /* ================= AUDIT STATUS COLORS ================= */
@@ -706,7 +706,7 @@
   padding: 1.5rem;
   text-align: center;
   color: #94A3B8;
-  font-size: 0.85rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.85rem);
   background: #050D1A;
   border: 1px dashed #334155;
   border-radius: 10px;
@@ -725,14 +725,14 @@
 .cr-skipped-section h3 {
   margin: 0 0 0.75rem;
   color: #CBD5E1;
-  font-size: 0.82rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.82rem);
   font-weight: 700;
 }
 
 .cr-skipped-section p {
   margin: 0.45rem 0;
   color: #94A3B8;
-  font-size: 0.78rem;
+  font-size: calc(var(--accessibility-scale, 1) * 0.78rem);
 }
 
 /* ================= RESPONSIVE RESULTS ================= */

@@ -72,14 +72,14 @@
 
 .autoclean-header h1 {
     color: var(--text-main);
-    font-size: 30px;
+    font-size: calc(var(--accessibility-scale, 1) * 30px);
     font-weight: 700;
     margin: 0 0 9px;
 }
 
 .autoclean-header p {
     color: var(--text-muted);
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     margin: 0;
 }
 
@@ -92,7 +92,7 @@
     border-radius: 20px;
     background: rgba(0, 229, 255, 0.08);
     color: var(--accent-cyan);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 700;
     white-space: nowrap;
 }
@@ -124,7 +124,7 @@
     border-radius: 10px;
     background: rgba(0, 229, 255, 0.05);
     color: #b4c5d8;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     line-height: 1.7;
 }
 
@@ -136,7 +136,7 @@
 
 .info-icon {
     color: var(--accent-cyan);
-    font-size: 19px;
+    font-size: calc(var(--accessibility-scale, 1) * 19px);
     flex-shrink: 0;
 }
 
@@ -189,7 +189,7 @@
 .panel-header h2,
 .header-title h2 {
     color: var(--text-main);
-    font-size: 17px;
+    font-size: calc(var(--accessibility-scale, 1) * 17px);
     font-weight: 650;
     margin: 0;
 }
@@ -199,14 +199,14 @@
     border-radius: 8px;
     background: rgba(0, 229, 255, 0.1);
     color: var(--accent-cyan);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     font-weight: 700;
     white-space: nowrap;
 }
 
 .subtitle {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.6;
     margin: 8px 0 20px;
 }
@@ -290,7 +290,7 @@
     border-radius: 50%;
     background: #293648;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 700;
 }
 
@@ -311,7 +311,7 @@
 
 .step-content h3 {
     color: var(--text-main);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 600;
     margin: 0 0 5px;
     overflow-wrap: anywhere;
@@ -319,7 +319,7 @@
 
 .step-content p {
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     margin: 0;
 }
 
@@ -333,7 +333,7 @@
 
 .step-status {
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     white-space: nowrap;
 }
 
@@ -378,7 +378,7 @@
     gap: 10px;
     margin-bottom: 12px;
     color: var(--text-main);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 .progress-summary-header strong {
@@ -406,7 +406,7 @@
 
 .cleaning-progress-summary > p {
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     margin: 10px 0 0;
 }
 
@@ -435,12 +435,12 @@
 
 .summary-item span {
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .summary-item strong {
     color: var(--accent-green);
-    font-size: 16px;
+    font-size: calc(var(--accessibility-scale, 1) * 16px);
 }
 
 
@@ -461,7 +461,7 @@
     min-height: 45px;
     padding: 12px 18px;
     border-radius: 9px;
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     font-weight: 750;
     cursor: pointer;
     transition: all 0.25s ease;
@@ -521,13 +521,13 @@
 
 .cleaning-complete h3 {
     color: var(--accent-green);
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
     margin: 0 0 7px;
 }
 
 .cleaning-complete p {
     color: #b5c7d4;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     overflow-wrap: anywhere;
     margin: 0;
 }
@@ -563,7 +563,7 @@
     outline: none;
     color: var(--text-muted);
     background: transparent;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     cursor: pointer;
     transition: all 0.25s ease;
 }
@@ -623,14 +623,14 @@
 
 .stat-value {
     color: var(--accent-cyan);
-    font-size: 21px;
+    font-size: calc(var(--accessibility-scale, 1) * 21px);
     font-weight: 700;
     overflow-wrap: anywhere;
 }
 
 .stat-label {
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     text-align: center;
 }
 
@@ -661,7 +661,7 @@
     min-width: 100%;
     border-collapse: collapse;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .table-container th {
@@ -734,7 +734,7 @@
     align-items: center;
     padding: 25px;
     color: var(--text-muted);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     text-align: center;
 }
 
@@ -755,7 +755,7 @@
     gap: 12px;
     margin-top: 13px;
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
 }
 
 .legend {
@@ -783,7 +783,7 @@
     border-radius: 9px;
     background: rgba(0, 229, 255, 0.05);
     color: var(--accent-cyan);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.7;
 }
 
@@ -796,7 +796,7 @@
 .autoclean-error {
     padding: 25px;
     border-radius: 10px;
-    font-size: 13px;
+    font-size: calc(var(--accessibility-scale, 1) * 13px);
 }
 
 .autoclean-loading {
@@ -860,7 +860,7 @@
     }
 
     .autoclean-header h1 {
-        font-size: 25px;
+        font-size: calc(var(--accessibility-scale, 1) * 25px);
     }
 
     .panel {
@@ -880,7 +880,7 @@
     }
 
     .stat-value {
-        font-size: 18px;
+        font-size: calc(var(--accessibility-scale, 1) * 18px);
     }
 
     .toggle-btn {
@@ -893,7 +893,7 @@
     }
 
     .step-status {
-        font-size: 9px;
+        font-size: calc(var(--accessibility-scale, 1) * 9px);
     }
 }
 
@@ -926,19 +926,19 @@
 
 .review-heading h3 {
     color: var(--text-main);
-    font-size: 14px;
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
     margin: 0;
 }
 
 .review-heading span {
     color: var(--accent-cyan);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 700;
 }
 
 .review-description {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     line-height: 1.6;
     margin: 0 0 15px;
 }
@@ -953,20 +953,20 @@
 
 .review-action-info h4 {
     color: var(--text-main);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
     margin: 0 0 6px;
 }
 
 .review-action-info p {
     color: var(--accent-cyan);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     margin: 0 0 6px;
 }
 
 .review-action-info small {
     display: block;
     color: var(--text-muted);
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     line-height: 1.5;
 }
 
@@ -982,7 +982,7 @@
     border: 1px solid #293648;
     border-radius: 7px;
     background: #131c2a;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 700;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -1029,12 +1029,12 @@
 
 .review-result-summary strong {
     color: var(--accent-green);
-    font-size: 12px;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
 }
 
 .review-result-summary p {
     color: var(--text-muted);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
     margin: 7px 0 0;
 }
 
@@ -1084,7 +1084,7 @@
     gap: 9px;
     padding: 10px 12px;
     border-radius: 8px;
-    font-size: 10px;
+    font-size: calc(var(--accessibility-scale, 1) * 10px);
     font-weight: 700;
 }
 
@@ -1101,17 +1101,17 @@
 }
 
 .column-change-icon {
-    font-size: 17px;
+    font-size: calc(var(--accessibility-scale, 1) * 17px);
     font-weight: 800;
 }
 
 .column-change-name {
     color: var(--text-main);
-    font-size: 11px;
+    font-size: calc(var(--accessibility-scale, 1) * 11px);
 }
 
 .column-change-label {
-    font-size: 9px;
+    font-size: calc(var(--accessibility-scale, 1) * 9px);
     letter-spacing: 0.5px;
 }
 

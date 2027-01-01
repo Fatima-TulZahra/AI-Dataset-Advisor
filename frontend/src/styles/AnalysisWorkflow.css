@@ -47,6 +47,9 @@
     color: #91a1b7;
     font-size: 12px;
     line-height: 1.5;
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
+    font-weight: 600;
+    letter-spacing: 1px;
 }
 
 .workflow-progress-info {
@@ -141,6 +144,11 @@
 
 /* Stage button */
 .workflow-step {
+    font-size: calc(var(--accessibility-scale, 1) * 14px);
+    font-weight: 600;
+
+    margin-bottom: 12px;
+
     position: relative;
     z-index: 2;
     display: flex;
@@ -238,6 +246,18 @@
 
 .workflow-step.completed .workflow-step-status {
     color: #34d399;
+
+/* =====================================
+   STEP LABEL
+
+.step-label {
+    font-size: calc(var(--accessibility-scale, 1) * 12px);
+    max-width: 140px;
+
+    line-height: 1.5;
+    white-space: pre-line;
+
+    transition: color 0.3s ease;
 }
 
 /* Current stage */
@@ -379,6 +399,9 @@
     .workflow-heading {
         font-size: 10px;
         letter-spacing: 0.8px;
+    .workflow-header {
+        font-size: calc(var(--accessibility-scale, 1) * 10px);
+        margin-bottom: 25px;
     }
 
     .workflow-subtitle {
