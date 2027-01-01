@@ -18,6 +18,7 @@ import {
   Target,
 } from 'lucide-react';
 import '../styles/ModelRecommendations.css';
+import { completeWorkflowStep } from '../utils/workflowProgress.js';
 export default function ModelRecommendations() {
   const [taskTab, setTaskTab] = useState('classification');
   const [suggestedTask, setSuggestedTask] = useState('classification');
@@ -816,8 +817,8 @@ const handleRedoTraining = () => {
     type="button"
     className="rec-btn-primary"
     onClick={() => {
-  console.log("Top algorithms:", topAlgorithms);
-  console.log("First algorithm:", topAlgorithms?.[0]);
+
+  completeWorkflowStep(id, 5);
 
   navigate(`/app/d/${id}/models/results`, {
     state: {

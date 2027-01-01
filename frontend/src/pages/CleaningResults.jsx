@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { motion } from "framer-motion";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -7,20 +8,51 @@ import {
   Check,
 } from "lucide-react";
 import "../styles/CleaningResults.css";
+import { completeWorkflowStep } from "../utils/workflowProgress.js";
 
 export default function CleaningResults() {
   const { id } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const {
-    source,
-    cleanResult,
-    reviewResult,
-    applyResult,
-    preview,
-    skippedSuggestions = [],
-  } = location.state || {};
+
+const storageKey = `cleaning-results-${id}`;
+
+let savedResultState = null;
+
+try {
+  savedResultState = JSON.parse(
+    sessionStorage.getItem(storageKey) || "null"
+  );
+} catch {
+  savedResultState = null;
+}
+
+const resultState = location.state || savedResultState || {};
+
+const {
+  source,
+  cleanResult,
+  reviewResult,
+  applyResult,
+  preview,
+  skippedSuggestions = [],
+} = resultState;
+
+useEffect(() => {
+  if (
+    resultState &&
+    (
+      (resultState.source === "auto" && resultState.cleanResult) ||
+      (resultState.source === "guided" && resultState.applyResult?.applied)
+    )
+  ) {
+    sessionStorage.setItem(
+      storageKey,
+      JSON.stringify(resultState)
+    );
+  }
+}, [id, location.state]);
 
  const actionLabels = {
   drop_duplicates: "Remove duplicate rows",
@@ -38,6 +70,10 @@ export default function CleaningResults() {
 
   const isAuto = source === "auto";
   const isGuided = source === "guided";
+
+  const hasCleaningResult =
+    (isAuto && Boolean(cleanResult)) ||
+    (isGuided && Boolean(applyResult?.applied));
 
   const mode = isAuto
     ? "Auto Cleaning"
@@ -62,9 +98,10 @@ export default function CleaningResults() {
 
   const missingBefore = isAuto
     ? cleanResult?.initial_snapshot?.missing_cells
-    : preview?.initial?.missing_cells;
-      preview?.initial_snapshot?.missing_cells;
-
+    : (
+        preview?.initial?.missing_cells ??
+        preview?.initial_snapshot?.missing_cells
+    );
   const missingAfter = isAuto
     ? reviewResult?.missing_cells ?? cleanResult?.missing_cells
     : applyResult?.missing_cells;
@@ -163,8 +200,36 @@ export default function CleaningResults() {
   };
 
   const handleContinue = () => {
+    completeWorkflowStep(id, 4);
+
     navigate(`/app/d/${id}/models`);
-  };
+};
+
+  // const handleContinue = () => {
+  //   navigate(`/app/d/${id}/models`);
+  // };
+
+  if (!hasCleaningResult) {
+    return (
+        <main className="cr-main">
+            <section className="cr-card">
+                <h2>Cleaning results are not available</h2>
+                <p>
+                    Please complete Auto Cleaning or Guided Cleaning
+                    before opening this page.
+                </p>
+
+                <button
+                    type="button"
+                    className="cr-btn-next"
+                    onClick={() => navigate(`/app/d/${id}/overview`)}
+                >
+                    Return to Overview
+                </button>
+            </section>
+        </main>
+    );
+}
 
   return (
     <div className="cr-page">

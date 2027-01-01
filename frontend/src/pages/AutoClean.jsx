@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { completeWorkflowStep } from "../utils/workflowProgress.js";
 
 import {
     getCleaningSuggestions,
@@ -49,6 +50,22 @@ export default function AutoClean() {
     const reviewActions = suggestions.filter(
         (item) => !item.safe_for_auto
     );
+
+    const cleaningCompleted =
+    Boolean(cleanResult) &&
+    !cleaning &&
+    !reviewing &&
+    !isPlaying &&
+    !reviewPlaying &&
+    (reviewActions.length === 0 || Boolean(reviewResult));
+
+const cleaningLocked = cleaningCompleted;
+
+useEffect(() => {
+    if (cleaningCompleted) {
+        completeWorkflowStep(id, 3);
+    }
+}, [cleaningCompleted, id]);
 
     // Load suggestions
     useEffect(() => {
@@ -639,16 +656,6 @@ if (error) {
     const rejectedCount = reviewActions.filter(
         (item) => reviewDecisions[item.id] === "rejected"
     ).length;
-
-    const cleaningCompleted =
-    Boolean(cleanResult) &&
-    !cleaning &&
-    !reviewing &&
-    !isPlaying &&
-    !reviewPlaying &&
-    (reviewCount === 0 || Boolean(reviewResult));
-    
-    const cleaningLocked = cleaningCompleted;
 
     // Step status
     const getStepStatus = (index) => {

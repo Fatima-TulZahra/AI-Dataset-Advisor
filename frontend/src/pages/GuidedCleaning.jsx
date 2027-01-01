@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { completeWorkflowStep } from "../utils/workflowProgress.js";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { request } from "../api/client";
@@ -193,6 +194,12 @@ export default function GuidedCleaning() {
     
     const cleaningLocked =
         applying || cleaningCompleted;
+
+    useEffect(() => {
+    if (cleaningCompleted) {
+        completeWorkflowStep(id, 3);
+    }
+}, [cleaningCompleted, id]);
 
     const applyCleaning = async () => {
         if (applying || applyResult?.applied) {
